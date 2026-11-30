@@ -8,6 +8,7 @@ import {
   rejectCandidate,
   scheduleInterview,
   getRecruiterJobs,
+  jobLabel,
   type MatchResult,
   type Job
 } from '../../services/api'
@@ -214,7 +215,7 @@ export default function ApplicantsMatching() {
               >
                 <option value="">Select a job</option>
                 {jobs.map((j) => (
-                  <option key={j.id} value={j.id}>{j.title} – {j.id}</option>
+                  <option key={j.id} value={j.id}>{jobLabel(j)}</option>
                 ))}
               </select>
             )}

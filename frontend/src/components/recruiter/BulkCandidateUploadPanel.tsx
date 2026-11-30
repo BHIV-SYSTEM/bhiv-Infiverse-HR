@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import * as XLSX from 'xlsx'
-import { bulkUploadCandidates, checkDuplicateCandidates, getRecruiterJobs, parsePdfCandidates, type Job } from '../../services/api'
+import { bulkUploadCandidates, checkDuplicateCandidates, getRecruiterJobs, jobLabel, parsePdfCandidates, type Job } from '../../services/api'
 import Loading from '../Loading'
 
 const ACCEPTED_EXTENSIONS = '.csv,.xlsx,.xls,.pdf'
@@ -77,6 +77,28 @@ function validateAll(rows: EditableCandidateRow[]): { errors: string[]; valid: b
     allErrors.push(...validateRow(row, i))
   })
   return { errors: allErrors, valid: allErrors.length === 0 }
+}
+
+function exportRowsToExcel(rows: EditableCandidateRow[]): void {
+  if (rows.length === 0) {
+    toast.error('No candidate rows to export')
+    return
+  }
+
+  const headers = ['S.No', ...COLUMNS.map((col) => col.label)]
+  const sheetRows = rows.map((row, index) => {
+    const record: Record<string, string> = { 'S.No': String(index + 1) }
+    COLUMNS.forEach(({ key, label }) => {
+      record[label] = row[key] ?? ''
+    })
+    return record
+  })
+
+  const worksheet = XLSX.utils.json_to_sheet(sheetRows, { header: headers })
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Candidates')
+  XLSX.writeFile(workbook, `bulk_candidates_${new Date().toISOString().slice(0, 10)}.xlsx`)
+  toast.success(`Exported ${rows.length} candidate${rows.length === 1 ? '' : 's'} to Excel`)
 }
 
 export default function BulkCandidateUploadPanel({
@@ -628,7 +650,7 @@ export default function BulkCandidateUploadPanel({
           >
             <option value="">Select a job</option>
             {recruiterJobs.map((job) => (
-              <option key={job.id} value={job.id}>{job.title} – Job ID {job.id}</option>
+              <option key={job.id} value={job.id}>{jobLabel(job)}</option>
             ))}
           </select>
         )}
@@ -718,6 +740,15 @@ export default function BulkCandidateUploadPanel({
                   <span className="animate-spin">⏳</span> Checking duplicates...
                 </span>
               )}
+              <button
+                type="button"
+                onClick={() => exportRowsToExcel(editableRows)}
+                disabled={editableRows.length === 0}
+                className="btn-outline text-sm py-1.5 px-3"
+                title="Download all candidate details shown below as an Excel sheet"
+              >
+                ⬇ Export Excel
+              </button>
               <button 
                 type="button" 
                 onClick={manualCheckDuplicates} 

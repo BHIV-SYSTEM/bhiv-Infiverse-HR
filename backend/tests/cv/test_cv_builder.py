@@ -13,6 +13,8 @@ Acceptance coverage:
    cannot reach a candidate's private draft).
 6. AI suggestions are bounded, meaning-preserving, and review-before-apply.
 7. Export requires explicit recorded approval.
+8. Photo/certificate uploads stay private to the draft owner and are rendered
+   only after the user re-approves the changed CV.
 """
 
 import os
@@ -506,3 +508,133 @@ def test_export_of_foreign_draft_404(client):
         headers=bearer(USER_B, role="recruiter"),
     )
     assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Draft assets: photo + certificates
+# ---------------------------------------------------------------------------
+
+
+def test_photo_and_certificate_upload_metadata_never_leaks_bytes(client):
+    headers = bearer(USER_A)
+    draft_id = _create_draft(client, headers)["draft_id"]
+
+    photo = client.post(
+        f"/api/v1/cv/drafts/{draft_id}/photo",
+        files={"file": ("head shot.png", b"png-bytes", "image/png")},
+        headers=headers,
+    )
+    assert photo.status_code == 200, photo.text
+    assert photo.json()["asset"]["filename"] == "head_shot.png"
+    assert photo.json()["asset"]["size_bytes"] == len(b"png-bytes")
+
+    cert = client.post(
+        f"/api/v1/cv/drafts/{draft_id}/certificates",
+        files={"file": ("AWS Cert.pdf", b"pdf-bytes", "application/pdf")},
+        headers=headers,
+    )
+    assert cert.status_code == 200, cert.text
+    cert_id = cert.json()["asset"]["asset_id"]
+    assert cert_id.startswith("cert_")
+
+    listing = client.get(f"/api/v1/cv/drafts/{draft_id}/assets", headers=headers)
+    body = listing.json()
+    assert body["count"] == 2
+    assert body["photo"]["asset_id"] == "photo"
+    assert len(body["certificates"]) == 1
+    assert "file_base64" not in listing.text
+
+    data_uri = client.get(
+        f"/api/v1/cv/drafts/{draft_id}/assets/photo",
+        params={"as_data_uri": "true"},
+        headers=headers,
+    )
+    assert data_uri.status_code == 200
+    assert data_uri.json()["data_uri"].startswith("data:image/png;base64,")
+
+
+def test_asset_upload_revokes_approval_and_export_shows_assets(client):
+    headers = bearer(USER_A)
+    draft_id = _create_draft(client, headers)["draft_id"]
+    client.post(
+        f"/api/v1/cv/drafts/{draft_id}/approve",
+        json={"confirmation": "I have reviewed this CV"},
+        headers=headers,
+    )
+
+    client.post(
+        f"/api/v1/cv/drafts/{draft_id}/photo",
+        files={"file": ("photo.png", b"png-bytes", "image/png")},
+        headers=headers,
+    )
+    blocked = client.post(
+        "/api/v1/cv/export", json={"draft_id": draft_id}, headers=headers
+    )
+    assert blocked.status_code == 403  # changed CV needs a fresh review
+
+    client.post(
+        f"/api/v1/cv/drafts/{draft_id}/certificates",
+        files={"file": ("PMP.pdf", b"pdf-bytes", "application/pdf")},
+        headers=headers,
+    )
+    client.post(
+        f"/api/v1/cv/drafts/{draft_id}/approve",
+        json={"confirmation": "I have reviewed this CV"},
+        headers=headers,
+    )
+    exported = client.post(
+        "/api/v1/cv/export", json={"draft_id": draft_id}, headers=headers
+    )
+    assert exported.status_code == 200, exported.text
+    html = exported.json()["html"]
+    assert 'class="cv-photo"' in html
+    assert "data:image/png;base64," in html
+    assert "PMP.pdf" in html
+
+
+def test_cv_assets_are_private_between_users(client):
+    owner = bearer(USER_A)
+    draft_id = _create_draft(client, owner)["draft_id"]
+    client.post(
+        f"/api/v1/cv/drafts/{draft_id}/photo",
+        files={"file": ("photo.png", b"png-bytes", "image/png")},
+        headers=owner,
+    )
+    outsider = bearer(USER_B, role="recruiter")
+
+    assert (
+        client.post(
+            f"/api/v1/cv/drafts/{draft_id}/photo",
+            files={"file": ("other.png", b"x", "image/png")},
+            headers=outsider,
+        ).status_code
+        == 404
+    )
+    assert client.get(f"/api/v1/cv/drafts/{draft_id}/assets", headers=outsider).status_code == 404
+    assert (
+        client.get(
+            f"/api/v1/cv/drafts/{draft_id}/assets/photo",
+            params={"as_data_uri": "true"},
+            headers=outsider,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.delete(f"/api/v1/cv/drafts/{draft_id}/assets/photo", headers=outsider).status_code
+        == 404
+    )
+
+
+def test_invalid_asset_type_and_missing_asset(client):
+    headers = bearer(USER_A)
+    draft_id = _create_draft(client, headers)["draft_id"]
+
+    rejected = client.post(
+        f"/api/v1/cv/drafts/{draft_id}/photo",
+        files={"file": ("malware.exe", b"bad", "application/octet-stream")},
+        headers=headers,
+    )
+    assert rejected.status_code == 415
+    assert client.get(
+        f"/api/v1/cv/drafts/{draft_id}/assets/photo", headers=headers
+    ).status_code == 404

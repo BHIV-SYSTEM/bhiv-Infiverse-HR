@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { getClientJobs } from '../../services/api'
+import { getClientJobs, jobReference } from '../../services/api'
 import Loading from '../../components/Loading'
 
 export default function LiveRecruiterMonitoring() {
@@ -178,8 +178,8 @@ export default function LiveRecruiterMonitoring() {
                         </h3>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                           <div>
-                            <p className="text-gray-500 dark:text-gray-400">Job ID</p>
-                            <p className="font-semibold text-gray-900 dark:text-white">{job.id || 'N/A'}</p>
+                            <p className="text-gray-500 dark:text-gray-400">Job Ref</p>
+                            <p className="font-semibold text-gray-900 dark:text-white">{jobReference(job) || 'N/A'}</p>
                           </div>
                           <div>
                             <p className="text-gray-500 dark:text-gray-400">Department</p>

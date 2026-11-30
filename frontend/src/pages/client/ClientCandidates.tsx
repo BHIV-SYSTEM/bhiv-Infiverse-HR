@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getClientJobs, getCandidatesForJobReview, Job, MatchResult } from '../../services/api'
+import { getClientJobs, getCandidatesForJobReview, jobLabel, Job, MatchResult } from '../../services/api'
 import Loading from '../../components/Loading'
 
 export default function ClientCandidates() {
@@ -78,7 +78,7 @@ export default function ClientCandidates() {
         >
           {jobs.map((job) => (
             <option key={job.id} value={job.id}>
-              {job.title} (ID: {job.id})
+              {jobLabel(job)}
             </option>
           ))}
         </select>

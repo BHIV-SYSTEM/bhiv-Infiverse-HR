@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { createJob, getClientProfile, getJobById, updateJob } from '../../services/api'
 import { toast } from 'react-hot-toast'
 import { authStorage } from '../../utils/authStorage'
-import SalaryRangeInput from '../../components/SalaryRangeInput'
+import SalaryRangeInput, { type SalaryPeriod } from '../../components/SalaryRangeInput'
 
 function normalizeExperienceLevel(value?: string | null): 'Entry' | 'Mid' | 'Senior' | 'Lead' {
   const raw = (value || '').trim().toLowerCase()
@@ -32,7 +32,10 @@ export default function ClientJobPosting() {
     location: '',
     experience_level: 'Entry',
     employment_type: 'Full-time',
+    job_code: '',
     salary_range: '',
+    salary_currency: 'INR',
+    salary_period: 'annual' as SalaryPeriod,
     description: '',
     required_skills: '',
   })
@@ -84,6 +87,9 @@ export default function ClientJobPosting() {
       requirements: source.required_skills.trim() || source.description.trim(),
       description: source.description.trim(),
       employment_type: source.employment_type.trim(),
+      job_code: source.job_code.trim(),
+      salary_currency: source.salary_currency,
+      salary_period: source.salary_period,
       status: 'active',
     }
 
@@ -104,10 +110,13 @@ export default function ClientJobPosting() {
     location: payload.location || '',
     experience_level: payload.experience_level || '',
     employment_type: payload.employment_type || '',
+    job_code: payload.job_code || '',
     description: payload.description || '',
     requirements: payload.requirements || '',
     salary_min: payload.salary_min ?? null,
     salary_max: payload.salary_max ?? null,
+    salary_currency: payload.salary_currency || 'INR',
+    salary_period: payload.salary_period || 'annual',
     status: payload.status || 'active',
   })
 
@@ -132,7 +141,10 @@ export default function ClientJobPosting() {
           location: job.location || '',
           experience_level: normalizeExperienceLevel(job.experience_level || job.experience_required),
           employment_type: job.employment_type || job.job_type || 'Full-time',
+          job_code: job.job_code || '',
           salary_range: salaryRange === '-' ? '' : salaryRange,
+          salary_currency: job.salary_currency || 'INR',
+          salary_period: (job.salary_period || 'annual') as SalaryPeriod,
           description: job.description || '',
           required_skills: job.requirements || (Array.isArray(job.skills_required) ? job.skills_required.join(', ') : job.skills_required || ''),
         }
@@ -176,8 +188,9 @@ export default function ClientJobPosting() {
         await updateJob(editJobId, jobData)
         toast.success('Job updated successfully!')
       } else {
-        await createJob(jobData)
-        toast.success('Job posted successfully!')
+        const created = await createJob(jobData)
+        const reference = created?.job_code || created?.job_id
+        toast.success(reference ? `Job posted successfully! Code: ${reference}` : 'Job posted successfully!')
       }
       
       // Reset form
@@ -188,7 +201,10 @@ export default function ClientJobPosting() {
           location: '',
           experience_level: 'Entry',
           employment_type: 'Full-time',
+          job_code: '',
           salary_range: '',
+          salary_currency: 'INR',
+          salary_period: 'annual',
           description: '',
           required_skills: '',
         })
@@ -260,6 +276,21 @@ export default function ClientJobPosting() {
                 required
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 placeholder="e.g., Senior Python Developer"
+              />
+            </div>
+
+            {/* Job Code */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Job Code (Optional)
+              </label>
+              <input
+                type="text"
+                name="job_code"
+                value={formData.job_code}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                placeholder="e.g., DEV-2026-01 (auto-generated if blank)"
               />
             </div>
 
@@ -345,6 +376,11 @@ export default function ClientJobPosting() {
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 placeholder="e.g., 80000 - 120000"
                 required={false}
+                showOptions
+                currency={formData.salary_currency}
+                onCurrencyChange={(salary_currency) => setFormData(prev => ({ ...prev, salary_currency }))}
+                period={formData.salary_period}
+                onPeriodChange={(salary_period) => setFormData(prev => ({ ...prev, salary_period }))}
               />
             </div>
           </div>
@@ -394,7 +430,11 @@ export default function ClientJobPosting() {
                 <p className="font-semibold">{formData.title} - {formData.department} | {formData.location} | {formData.employment_type}</p>
                 <p className="text-sm">Experience: {formData.experience_level} Level</p>
                 {formData.salary_range && (
-                  <p className="text-sm">Salary: {formData.salary_range}</p>
+                  <p className="text-sm">
+                    Salary: {formData.salary_range
+                      ? `${formData.salary_currency} ${formData.salary_range} (${formData.salary_period === 'monthly' ? 'per month' : 'per annum'})`
+                      : 'Not mentioned'}
+                  </p>
                 )}
               </div>
             </div>

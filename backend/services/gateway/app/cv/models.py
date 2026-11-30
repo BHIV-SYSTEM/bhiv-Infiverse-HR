@@ -13,6 +13,11 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
+# Pydantic v1 compatibility for deployments that have not upgraded yet.
+# The CV package uses the v2 ``model_dump`` name as its single serialization API.
+if not hasattr(BaseModel, "model_dump"):
+    BaseModel.model_dump = BaseModel.dict  # type: ignore[attr-defined]
+
 CV_SCHEMA_VERSION = "cv-1.0"
 
 TEMPLATES = ("professional", "modern", "minimal")
@@ -191,6 +196,9 @@ class SuggestRequest(BaseModel):
 class AssembleRequest(BaseModel):
     content: CVContent
     template: str = "professional"
+    # Optional assets from the owner's saved draft, used only for preview.
+    photo_data_uri: Optional[str] = None
+    certificate_names: List[str] = []
 
 
 class ExportRequest(BaseModel):

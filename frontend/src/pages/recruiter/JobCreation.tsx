@@ -11,7 +11,7 @@ import {
 } from '../../services/api'
 import { useRecruiterConnection } from '../../context/RecruiterConnectionContext'
 import FormInput from '../../components/FormInput'
-import SalaryRangeInput from '../../components/SalaryRangeInput'
+import SalaryRangeInput, { type SalaryPeriod } from '../../components/SalaryRangeInput'
 import { useAuth } from '../../context/AuthContext'
 import { authStorage } from '../../utils/authStorage'
 
@@ -80,7 +80,10 @@ export default function JobCreation() {
     location: '',
     experience_level: 'Entry',
     employment_type: 'Full-time',
+    job_code: '',
     salary_range: '',
+    salary_currency: 'INR',
+    salary_period: 'annual' as SalaryPeriod,
     connection_id: '',
     description: '',
     requirements: '',
@@ -170,7 +173,10 @@ export default function JobCreation() {
           location: job.location || '',
           experience_level: normalizeExperienceLevel(job.experience_level || job.experience_required),
           employment_type: job.employment_type || job.job_type || 'Full-time',
+          job_code: job.job_code || '',
           salary_range: salaryRange === '-' ? '' : salaryRange,
+          salary_currency: job.salary_currency || 'INR',
+          salary_period: (job.salary_period || 'annual') as SalaryPeriod,
           connection_id: job.connection_id || '',
           description: job.description || '',
           requirements: job.requirements || (Array.isArray(job.skills_required) ? job.skills_required.join(', ') : job.skills_required || ''),
@@ -212,6 +218,9 @@ export default function JobCreation() {
       location: source.location.trim(),
       experience_level: source.experience_level.trim(),
       employment_type: source.employment_type.trim(),
+      job_code: source.job_code.trim(),
+      salary_currency: source.salary_currency,
+      salary_period: source.salary_period,
       description: source.description.trim(),
       requirements: source.requirements.trim(),
       connection_id: source.connection_id.trim(),
@@ -234,11 +243,14 @@ export default function JobCreation() {
     location: payload.location || '',
     experience_level: payload.experience_level || '',
     employment_type: payload.employment_type || '',
+    job_code: payload.job_code || '',
     description: payload.description || '',
     requirements: payload.requirements || '',
     connection_id: payload.connection_id || '',
     salary_min: payload.salary_min ?? null,
     salary_max: payload.salary_max ?? null,
+    salary_currency: payload.salary_currency || 'INR',
+    salary_period: payload.salary_period || 'annual',
   })
 
   // When health check or SSE detects disconnection, unlock form and clear connection
@@ -414,8 +426,9 @@ export default function JobCreation() {
         await updateJob(editJobId, jobData)
         toast.success('Job updated successfully!')
       } else {
-        await createJob(jobData)
-        toast.success('Job created successfully!')
+        const created = await createJob(jobData)
+        const reference = created?.job_code || created?.job_id
+        toast.success(reference ? `Job created successfully! Code: ${reference}` : 'Job created successfully!')
         // Keep connection_id and linked company for next job; only reset other fields
         setFormData(prev => ({
           title: '',
@@ -423,7 +436,10 @@ export default function JobCreation() {
           location: '',
           experience_level: 'Entry',
           employment_type: 'Full-time',
+          job_code: '',
           salary_range: '',
+          salary_currency: 'INR',
+          salary_period: 'annual',
           connection_id: prev.connection_id,
           description: '',
           requirements: '',
@@ -474,6 +490,14 @@ export default function JobCreation() {
             onChange={handleChange}
             placeholder="e.g., Senior Software Engineer"
             required
+          />
+
+          <FormInput
+            label="Job Code (Optional)"
+            name="job_code"
+            value={formData.job_code}
+            onChange={handleChange}
+            placeholder="e.g., DEV-2026-01 (auto-generated if blank)"
           />
 
           <FormInput
@@ -539,6 +563,11 @@ export default function JobCreation() {
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
               placeholder="e.g., 80000 - 120000"
               required={false}
+              showOptions
+              currency={formData.salary_currency}
+              onCurrencyChange={(salary_currency) => setFormData(prev => ({ ...prev, salary_currency }))}
+              period={formData.salary_period}
+              onPeriodChange={(salary_period) => setFormData(prev => ({ ...prev, salary_period }))}
             />
           </div>
 

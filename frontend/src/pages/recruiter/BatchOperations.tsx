@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import {
   getAllCandidates,
   getRecruiterJobs,
+  jobLabel,
   previewNotification,
   sendBulkNotifications,
   sendGroupedNotifications,
@@ -653,7 +654,7 @@ export default function BatchOperations() {
                   <option value="">Select Job Title</option>
                   {jobs.map((job) => (
                     <option key={job.id} value={job.id}>
-                      {job.title} – Job ID {job.id}
+                      {jobLabel(job)}
                     </option>
                   ))}
                 </select>

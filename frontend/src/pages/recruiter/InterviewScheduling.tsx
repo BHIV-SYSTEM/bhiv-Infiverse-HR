@@ -4,6 +4,7 @@ import {
   scheduleInterview,
   getInterviews,
   getRecruiterJobs,
+  jobLabel,
   searchCandidates,
   type Interview,
   type CandidateProfile,
@@ -401,7 +402,7 @@ export default function InterviewScheduling() {
                 ) : (
                   jobs.map((job) => (
                     <option key={job.id} value={job.id?.toString?.() ?? String(job.id)}>
-                      {job.title ?? 'Untitled'} - {job.id}
+                      {jobLabel(job)}
                     </option>
                   ))
                 )}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import toast from 'react-hot-toast'
-import { searchCandidates, getRecruiterJobs, getCandidateFeedback, submitFeedback, type Job } from '../../services/api'
+import { searchCandidates, getRecruiterJobs, getCandidateFeedback, jobLabel, submitFeedback, type Job } from '../../services/api'
 import Loading from '../../components/Loading'
 
 const EXPERIENCE_LEVELS = ['Entry', 'Mid', 'Senior', 'Lead'] as const
@@ -245,7 +245,7 @@ export default function ValuesAssessment() {
                 <option value="">Select job (your posted jobs)</option>
                 {jobs.map((job) => (
                   <option key={job.id} value={job.id?.toString?.() ?? String(job.id)}>
-                    {(job.title ?? 'Untitled')} - {job.id}
+                    {jobLabel(job)}
                   </option>
                 ))}
               </select>

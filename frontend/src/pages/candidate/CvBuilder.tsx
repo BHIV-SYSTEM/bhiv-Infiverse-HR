@@ -29,6 +29,15 @@ type Proposal = {
   proposed: string
   reason: string
 }
+type CvAsset = {
+  asset_id: string
+  kind: 'photo' | 'certificate'
+  filename: string
+  content_type: string
+  size_bytes: number
+  uploaded_at: string
+}
+type CvAssets = { photo: CvAsset | null; certificates: CvAsset[]; count: number }
 
 const TEMPLATES = [
   { id: 'professional', label: 'Professional', desc: 'Clean, conventional, suitable for general employment' },
@@ -100,6 +109,9 @@ export default function CvBuilder() {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [proposals, setProposals] = useState<Proposal[]>([])
   const [busyProposal, setBusyProposal] = useState<string | null>(null)
+  const [assets, setAssets] = useState<CvAssets | null>(null)
+  const [photoDataUri, setPhotoDataUri] = useState<string | null>(null)
+  const [uploadingAsset, setUploadingAsset] = useState<string | null>(null)
 
   // ---------------------------------------------------------------------------
   // Load: authorised prefill + any existing draft
@@ -123,6 +135,10 @@ export default function CvBuilder() {
         setContent(detail.data.draft.content as Content)
         setTemplate(detail.data.draft.template || 'professional')
         setApproved(Boolean(detail.data.draft.approved))
+        const assetsRes = await api.get(`/api/v1/cv/drafts/${latest.draft_id}/assets`, {
+          headers: authHeaders(),
+        })
+        setAssets(assetsRes.data as CvAssets)
       } else if (prefillRes.data.prefill) {
         // Prefill ONLY verified fields — blanks stay blank, never invented.
         const p = prefillRes.data.prefill as Record<string, PrefillField>
@@ -156,6 +172,30 @@ export default function CvBuilder() {
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    const photo = assets?.photo
+    if (!draftId || !photo) {
+      setPhotoDataUri(null)
+      return
+    }
+    let cancelled = false
+    const loadPhoto = async () => {
+      try {
+        const res = await api.get(`/api/v1/cv/drafts/${draftId}/assets/${photo.asset_id}`, {
+          params: { as_data_uri: true },
+          headers: authHeaders(),
+        })
+        if (!cancelled) setPhotoDataUri(res.data.data_uri || null)
+      } catch {
+        if (!cancelled) setPhotoDataUri(null)
+      }
+    }
+    loadPhoto()
+    return () => {
+      cancelled = true
+    }
+  }, [draftId, assets?.photo?.asset_id])
 
   // ---------------------------------------------------------------------------
   // Content editing helpers (no AI involved — plain user edits)
@@ -258,7 +298,9 @@ export default function CvBuilder() {
       if (approve) payload.approve = true
       if (!draftId) {
         const res = await api.post('/api/v1/cv/drafts', payload, { headers: authHeaders() })
-        setDraftId(res.data.draft.draft_id)
+        const newDraftId = res.data.draft.draft_id as string
+        setDraftId(newDraftId)
+        await refreshAssets(newDraftId)
         setApproved(Boolean(res.data.draft.approved))
         toast.success('Draft created')
       } else {
@@ -270,6 +312,94 @@ export default function CvBuilder() {
       toast.error(err?.response?.data?.detail || 'Save failed — nothing was lost, try again')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const refreshAssets = async (id: string) => {
+    const res = await api.get(`/api/v1/cv/drafts/${id}/assets`, { headers: authHeaders() })
+    setAssets(res.data as CvAssets)
+  }
+
+  const uploadAsset = async (kind: 'photo' | 'certificate', file?: File) => {
+    if (!file) return
+    if (!draftId) {
+      toast.error('Save the draft first, then upload your photo and certificates')
+      return
+    }
+    const allowed =
+      kind === 'photo'
+        ? ['image/jpeg', 'image/png', 'image/webp']
+        : ['application/pdf', 'image/jpeg', 'image/png']
+    const maxBytes = kind === 'photo' ? 5 * 1024 * 1024 : 10 * 1024 * 1024
+    if (!allowed.includes(file.type)) {
+      toast.error(kind === 'photo' ? 'Photo must be JPG, PNG or WEBP' : 'Certificate must be PDF, JPG or PNG')
+      return
+    }
+    if (file.size > maxBytes) {
+      toast.error(`File is too large (maximum ${maxBytes / (1024 * 1024)} MB)`)
+      return
+    }
+
+    setUploadingAsset(kind)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const endpoint =
+        kind === 'photo'
+          ? `/api/v1/cv/drafts/${draftId}/photo`
+          : `/api/v1/cv/drafts/${draftId}/certificates`
+      const res = await api.post(endpoint, form, {
+        headers: { ...authHeaders(), 'Content-Type': 'multipart/form-data' },
+      })
+      setAssets(res.data.assets as CvAssets)
+      setApproved(false)
+      setShowApprove(false)
+      toast.success(kind === 'photo' ? 'Photo uploaded' : 'Certificate uploaded')
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Upload failed')
+    } finally {
+      setUploadingAsset(null)
+    }
+  }
+
+  const removeAsset = async (asset: CvAsset) => {
+    if (!draftId) return
+    try {
+      const res = await api.delete(`/api/v1/cv/drafts/${draftId}/assets/${asset.asset_id}`, {
+        headers: authHeaders(),
+      })
+      setAssets(res.data as CvAssets)
+      setApproved(false)
+      setShowApprove(false)
+      if (asset.kind === 'photo') setPhotoDataUri(null)
+      toast.success('Asset removed')
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Could not remove asset')
+    }
+  }
+
+  const openAsset = async (asset: CvAsset, download = false) => {
+    if (!draftId) return
+    try {
+      const res = await api.get(`/api/v1/cv/drafts/${draftId}/assets/${asset.asset_id}`, {
+        headers: authHeaders(),
+        responseType: 'blob',
+      })
+      const url = URL.createObjectURL(new Blob([res.data], { type: asset.content_type }))
+      if (download) {
+        const a = document.createElement('a')
+        a.href = url
+        a.download = asset.filename
+        a.click()
+      } else if (!window.open(url, '_blank')) {
+        const a = document.createElement('a')
+        a.href = url
+        a.download = asset.filename
+        a.click()
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch {
+      toast.error('Could not open this asset')
     }
   }
 
@@ -320,9 +450,29 @@ export default function CvBuilder() {
 
   const buildPreview = async () => {
     try {
+      let previewPhoto: string | undefined
+      if (draftId && assets?.photo) {
+        try {
+          const photoRes = await api.get(
+            `/api/v1/cv/drafts/${draftId}/assets/${assets.photo.asset_id}`,
+            {
+              params: { as_data_uri: true },
+              headers: authHeaders(),
+            },
+          )
+          previewPhoto = photoRes.data.data_uri || undefined
+        } catch {
+          // Preview still works without the photo; the saved asset is untouched.
+        }
+      }
       const res = await api.post(
         '/api/v1/cv/assemble',
-        { content, template },
+        {
+          content,
+          template,
+          photo_data_uri: previewPhoto,
+          certificate_names: (assets?.certificates || []).map((item) => item.filename),
+        },
         { headers: authHeaders() },
       )
       setPreviewHtml(res.data.preview_html)
@@ -371,6 +521,7 @@ export default function CvBuilder() {
   }
 
   const summarySectionVisible = content.sections.some((s) => s.type === 'summary' && s.visible)
+  const photoAsset = assets?.photo || null
 
   if (loading) {
     return (
@@ -428,6 +579,109 @@ export default function CvBuilder() {
           )}
         </div>
       )}
+
+      <section className="mb-4 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+            Photo &amp; certificates
+          </h2>
+          {!draftId && (
+            <button
+              onClick={() => save(false)}
+              disabled={saving}
+              className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            >
+              Save draft to enable uploads
+            </button>
+          )}
+        </div>
+        <p className="mb-3 text-[11px] text-gray-500">
+          Files stay private to your draft. Uploading or removing one resets approval, so export
+          always reflects what you reviewed.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+              Candidate photo (JPG, PNG or WEBP — max 5 MB)
+            </label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={!draftId || uploadingAsset !== null}
+              onChange={(e) => {
+                void uploadAsset('photo', e.target.files?.[0])
+                e.target.value = ''
+              }}
+              className="block w-full text-xs text-gray-600 file:mr-2 file:rounded file:border-0 file:bg-gray-800 file:px-3 file:py-1.5 file:text-white disabled:opacity-50"
+            />
+            {photoAsset && (
+              <div className="mt-3 flex items-center gap-3">
+                {photoDataUri ? (
+                  <img
+                    src={photoDataUri}
+                    alt="Uploaded CV photo"
+                    className="h-16 w-16 rounded border border-gray-200 object-cover"
+                  />
+                ) : (
+                  <span className="text-xs text-gray-400">Preview unavailable</span>
+                )}
+                <div className="min-w-0 text-xs">
+                  <p className="truncate text-gray-700 dark:text-gray-200">{photoAsset.filename}</p>
+                  <div className="mt-1 flex gap-2">
+                    <button onClick={() => openAsset(photoAsset)} className="text-emerald-700 hover:underline">
+                      View
+                    </button>
+                    <button onClick={() => removeAsset(photoAsset)} className="text-red-600 hover:underline">
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+              Certificates (PDF, JPG or PNG — max 10 MB each)
+            </label>
+            <input
+              type="file"
+              multiple
+              accept="application/pdf,image/jpeg,image/png"
+              disabled={!draftId || uploadingAsset !== null}
+              onChange={(e) => {
+                const files = Array.from(e.target.files || [])
+                files.forEach((file) => void uploadAsset('certificate', file))
+                e.target.value = ''
+              }}
+              className="block w-full text-xs text-gray-600 file:mr-2 file:rounded file:border-0 file:bg-gray-800 file:px-3 file:py-1.5 file:text-white disabled:opacity-50"
+            />
+            {uploadingAsset && <p className="mt-1 text-xs text-gray-500">Uploading {uploadingAsset}…</p>}
+            {(assets?.certificates?.length || 0) > 0 && (
+              <ul className="mt-2 space-y-1">
+                {assets?.certificates.map((item) => (
+                  <li
+                    key={item.asset_id}
+                    className="flex items-center justify-between gap-2 rounded bg-gray-50 px-2 py-1 text-xs dark:bg-gray-800"
+                  >
+                    <span className="truncate text-gray-700 dark:text-gray-200">{item.filename}</span>
+                    <span className="flex shrink-0 gap-2">
+                      <button onClick={() => openAsset(item)} className="text-emerald-700 hover:underline">
+                        View
+                      </button>
+                      <button onClick={() => openAsset(item, true)} className="text-gray-600 hover:underline">
+                        Save
+                      </button>
+                      <button onClick={() => removeAsset(item)} className="text-red-600 hover:underline">
+                        Remove
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
 
       {summarySectionVisible &&
         !content.sections

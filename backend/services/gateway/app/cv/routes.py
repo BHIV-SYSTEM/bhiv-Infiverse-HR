@@ -13,11 +13,14 @@ Security model:
 
 from __future__ import annotations
 
+import base64
 import os
+import re
 import sys
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import Response
 from uuid import uuid4
 
 _gateway_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -45,6 +48,73 @@ from app.cv.models import (  # noqa: E402
 router = APIRouter(prefix="/cv", tags=["CV Builder"])
 
 APPROVAL_PHRASE = "I have reviewed this CV"
+
+CV_PHOTO_MAX_BYTES = 5 * 1024 * 1024
+CV_CERTIFICATE_MAX_BYTES = 10 * 1024 * 1024
+CV_MAX_CERTIFICATES = 10
+CV_PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
+CV_CERTIFICATE_TYPES = {"application/pdf", "image/jpeg", "image/png"}
+
+
+def _clean_filename(filename: Optional[str]) -> str:
+    """Keep a short, header-safe display name for a downloaded asset."""
+    name = os.path.basename(filename or "upload").strip()
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._") or "upload"
+    return name[:120]
+
+
+def _sanitize_asset(asset: Optional[dict]) -> Optional[dict]:
+    """Asset metadata for API responses — never returns stored file bytes."""
+    if not asset:
+        return None
+    return {
+        "asset_id": asset.get("asset_id"),
+        "kind": asset.get("kind"),
+        "filename": asset.get("filename"),
+        "content_type": asset.get("content_type"),
+        "size_bytes": asset.get("size_bytes"),
+        "uploaded_at": asset.get("uploaded_at"),
+    }
+
+
+def _assets_summary(doc: dict) -> dict:
+    assets = doc.get("assets") or {}
+    certificates = [
+        _sanitize_asset(item) for item in (assets.get("certificates") or []) if item
+    ]
+    return {
+        "photo": _sanitize_asset(assets.get("photo")),
+        "certificates": certificates,
+        "count": (1 if assets.get("photo") else 0) + len(certificates),
+    }
+
+
+def _asset_data_uri(asset: dict) -> Optional[str]:
+    content_type = str(asset.get("content_type") or "")
+    if content_type not in CV_PHOTO_TYPES:
+        return None
+    encoded = str(asset.get("file_base64") or "")
+    if not encoded:
+        return None
+    return f"data:{content_type};base64,{encoded}"
+
+
+def _find_asset(doc: dict, asset_id: str) -> Optional[dict]:
+    assets = doc.get("assets") or {}
+    photo = assets.get("photo")
+    if photo and str(photo.get("asset_id")) == asset_id:
+        return photo
+    for item in assets.get("certificates") or []:
+        if item and str(item.get("asset_id")) == asset_id:
+            return item
+    return None
+
+
+def _invalidate_approval(doc: dict) -> None:
+    """Uploaded assets change the CV, so a prior approval no longer applies."""
+    doc["approved"] = False
+    doc["approved_at"] = None
+    doc.pop("approval_phrase", None)
 
 
 def _owner(auth: dict) -> str:
@@ -228,6 +298,173 @@ async def get_draft(
     return {"draft": doc, "storage_mode": store.mode}
 
 
+# ---------------------------------------------------------------------------
+# Draft assets (candidate photo + certificates)
+# ---------------------------------------------------------------------------
+
+
+async def _read_cv_upload(file: UploadFile, allowed_types: set, max_bytes: int) -> tuple:
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty")
+    if len(content) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File is too large (maximum {max_bytes // (1024 * 1024)} MB)",
+        )
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type not in allowed_types:
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported file type. Allowed: " + ", ".join(sorted(allowed_types)),
+        )
+    return content, content_type
+
+
+@router.post("/drafts/{draft_id}/photo", summary="Upload my CV photo")
+async def upload_cv_photo(
+    draft_id: str,
+    file: UploadFile = File(...),
+    auth: dict = Depends(get_auth),
+    store=Depends(service.get_cv_store),
+):
+    doc = await store.get(draft_id, _owner(auth))
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Draft not found")
+    content, content_type = await _read_cv_upload(file, CV_PHOTO_TYPES, CV_PHOTO_MAX_BYTES)
+
+    asset = {
+        "asset_id": "photo",
+        "kind": "photo",
+        "filename": _clean_filename(file.filename),
+        "content_type": content_type,
+        "size_bytes": len(content),
+        "file_base64": base64.b64encode(content).decode("ascii"),
+        "uploaded_at": utc_now(),
+    }
+    assets = doc.setdefault("assets", {})
+    assets["photo"] = asset
+    _invalidate_approval(doc)
+    doc["updated_at"] = utc_now()
+    await store.save(doc)
+    return {"asset": _sanitize_asset(asset), "assets": _assets_summary(doc)}
+
+
+@router.post("/drafts/{draft_id}/certificates", summary="Upload a certificate for my CV")
+async def upload_cv_certificate(
+    draft_id: str,
+    file: UploadFile = File(...),
+    auth: dict = Depends(get_auth),
+    store=Depends(service.get_cv_store),
+):
+    doc = await store.get(draft_id, _owner(auth))
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Draft not found")
+    assets = doc.setdefault("assets", {})
+    certificates = assets.setdefault("certificates", [])
+    if len(certificates) >= CV_MAX_CERTIFICATES:
+        raise HTTPException(
+            status_code=409,
+            detail=f"You can attach up to {CV_MAX_CERTIFICATES} certificates",
+        )
+    content, content_type = await _read_cv_upload(
+        file, CV_CERTIFICATE_TYPES, CV_CERTIFICATE_MAX_BYTES
+    )
+
+    asset = {
+        "asset_id": f"cert_{uuid4().hex[:12]}",
+        "kind": "certificate",
+        "filename": _clean_filename(file.filename),
+        "content_type": content_type,
+        "size_bytes": len(content),
+        "file_base64": base64.b64encode(content).decode("ascii"),
+        "uploaded_at": utc_now(),
+    }
+    certificates.append(asset)
+    _invalidate_approval(doc)
+    doc["updated_at"] = utc_now()
+    await store.save(doc)
+    return {"asset": _sanitize_asset(asset), "assets": _assets_summary(doc)}
+
+
+@router.get("/drafts/{draft_id}/assets", summary="List my CV asset metadata")
+async def list_cv_assets(
+    draft_id: str,
+    auth: dict = Depends(get_auth),
+    store=Depends(service.get_cv_store),
+):
+    doc = await store.get(draft_id, _owner(auth))
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Draft not found")
+    return _assets_summary(doc)
+
+
+@router.get("/drafts/{draft_id}/assets/{asset_id}", summary="Open one of my CV assets")
+async def get_cv_asset(
+    draft_id: str,
+    asset_id: str,
+    as_data_uri: bool = Query(False, description="Return a base64 data URI for preview"),
+    auth: dict = Depends(get_auth),
+    store=Depends(service.get_cv_store),
+):
+    doc = await store.get(draft_id, _owner(auth))
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Draft not found")
+    asset = _find_asset(doc, asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Asset not found")
+
+    encoded = str(asset.get("file_base64") or "")
+    content_type = str(asset.get("content_type") or "")
+    if not encoded or not content_type:
+        raise HTTPException(status_code=404, detail="Asset content is unavailable")
+    if as_data_uri:
+        return {
+            "asset_id": asset_id,
+            "content_type": content_type,
+            "data_uri": f"data:{content_type};base64,{encoded}",
+        }
+
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Stored asset is corrupt")
+    filename = _clean_filename(asset.get("filename"))
+    return Response(
+        content=raw,
+        media_type=content_type,
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )
+
+
+@router.delete("/drafts/{draft_id}/assets/{asset_id}", summary="Remove one of my CV assets")
+async def delete_cv_asset(
+    draft_id: str,
+    asset_id: str,
+    auth: dict = Depends(get_auth),
+    store=Depends(service.get_cv_store),
+):
+    doc = await store.get(draft_id, _owner(auth))
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Draft not found")
+    assets = doc.setdefault("assets", {})
+    if asset_id == "photo":
+        if not assets.get("photo"):
+            raise HTTPException(status_code=404, detail="Asset not found")
+        assets.pop("photo", None)
+    else:
+        certificates = assets.get("certificates") or []
+        remaining = [item for item in certificates if str(item.get("asset_id")) != asset_id]
+        if len(remaining) == len(certificates):
+            raise HTTPException(status_code=404, detail="Asset not found")
+        assets["certificates"] = remaining
+
+    _invalidate_approval(doc)
+    doc["updated_at"] = utc_now()
+    await store.save(doc)
+    return _assets_summary(doc)
+
+
 @router.put("/drafts/{draft_id}", summary="Update my draft (template/content)")
 async def update_draft(
     draft_id: str,
@@ -313,9 +550,15 @@ async def assemble(body: AssembleRequest, auth: dict = Depends(get_auth)):
             detail=f"Unknown template '{body.template}'. Allowed: {', '.join(TEMPLATES)}",
         )
     report = service.validate_content(body.content)
+    preview_html = service.render_html(
+        body.content,
+        body.template,
+        photo_data_uri=service.safe_photo_data_uri(body.photo_data_uri),
+        certificate_names=[str(name)[:120] for name in (body.certificate_names or [])[:10]],
+    )
     return {
         "template": body.template,
-        "preview_html": service.render_html(body.content, body.template),
+        "preview_html": preview_html,
         "validation": report,
         "policy": {"blank_stays_blank": True, "no_invention": True},
     }
@@ -354,7 +597,17 @@ async def export_cv(
 
     content = CVContent(**doc.get("content") or {})
     template = doc.get("template", "professional")
-    html_doc = service.render_html(content, template)
+    assets = doc.get("assets") or {}
+    photo_uri = _asset_data_uri(assets.get("photo") or {})
+    certificate_names = [
+        str(item.get("filename")) for item in (assets.get("certificates") or []) if item
+    ]
+    html_doc = service.render_html(
+        content,
+        template,
+        photo_data_uri=photo_uri,
+        certificate_names=certificate_names[:10],
+    )
     return {
         "format": "html",
         "print_ready": True,

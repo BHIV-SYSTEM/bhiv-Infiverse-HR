@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
-import { getClientJobs, getTopMatches, getJobById, shortlistCandidate, rejectCandidate, scheduleInterview, Job, MatchResult } from '../../services/api'
+import { getClientJobs, getTopMatches, getJobById, jobLabel, shortlistCandidate, rejectCandidate, scheduleInterview, Job, MatchResult } from '../../services/api'
 import Loading from '../../components/Loading'
 import BlobLoadingOverlay from '../../components/BlobLoadingOverlay'
 import { toast } from 'react-hot-toast'
@@ -206,7 +206,7 @@ export default function MatchResults() {
           >
             {jobs.map((job) => (
               <option key={job.id} value={job.id}>
-                {job.title} (ID: {job.id})
+                {jobLabel(job)}
               </option>
             ))}
           </select>

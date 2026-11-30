@@ -663,10 +663,14 @@ export interface Job {
   location: string
   job_type: string
   employment_type?: string
+  /** Human-friendly reference when the recruiter customized the job code. */
+  job_code?: string
   experience_required: string
   experience_level?: string
   salary_min?: number
   salary_max?: number
+  salary_currency?: string
+  salary_period?: 'monthly' | 'annual'
   skills_required: string[] | string
   requirements?: string
   description: string
@@ -699,10 +703,13 @@ function normalizeJob(raw: Record<string, unknown>): Job {
     location: (raw.location as string) ?? '',
     job_type: (raw.job_type as string) ?? (raw.employment_type as string) ?? '',
     employment_type: (raw.employment_type as string) ?? (raw.job_type as string) ?? '',
+    job_code: (raw.job_code as string) || undefined,
     experience_required: (raw.experience_required as string) ?? (raw.experience_level as string) ?? '',
     experience_level: (raw.experience_level as string) ?? (raw.experience_required as string) ?? '',
     salary_min: raw.salary_min != null ? Number(raw.salary_min) : undefined,
     salary_max: raw.salary_max != null ? Number(raw.salary_max) : undefined,
+    salary_currency: ((raw.salary_currency as string) || 'INR').toUpperCase(),
+    salary_period: ((raw.salary_period as string) || 'annual').toLowerCase() === 'monthly' ? 'monthly' : 'annual',
     skills_required: (raw.skills_required as string[] | string) ?? (req ? (req.includes(',') ? req.split(',').map(s => s.trim()) : req) : []),
     requirements: req,
     description: (raw.description as string) ?? '',
@@ -715,6 +722,27 @@ function normalizeJob(raw: Record<string, unknown>): Job {
     applicants: raw.applicants != null ? Number(raw.applicants) : undefined,
     shortlisted: raw.shortlisted != null ? Number(raw.shortlisted) : undefined,
   }
+}
+
+/** Prefer the readable job code, falling back to the canonical ObjectId. */
+export function jobReference(job: Pick<Job, 'job_code' | 'id'>): string {
+  return job.job_code || job.id
+}
+
+/** Consistent label for job dropdowns and tables across the product. */
+export function jobLabel(job: Job): string {
+  return job.job_code ? `${job.job_code} · ${job.title}` : `${job.title} · ${job.id}`
+}
+
+/** Format a job's salary range with its currency and pay period. */
+export function formatJobSalary(job: Job): string {
+  const { salary_min, salary_max, salary_currency = 'INR', salary_period = 'annual' } = job
+  if (salary_min == null && salary_max == null) return 'Not mentioned'
+  const amount = (value: number) => `${salary_currency} ${value.toLocaleString('en-IN')}`
+  const suffix = salary_period === 'monthly' ? '/month' : '/year'
+  if (salary_min != null && salary_max != null) return `${amount(salary_min)} - ${amount(salary_max)} ${suffix}`
+  if (salary_min != null) return `${amount(salary_min)}+ ${suffix}`
+  return `Up to ${amount(salary_max as number)} ${suffix}`
 }
 
 export const getJobs = async (filters?: JobFilters): Promise<Job[]> => {

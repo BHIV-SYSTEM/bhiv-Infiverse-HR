@@ -307,11 +307,32 @@ _TEMPLATE_CSS = {
 }
 
 
-def render_html(content: CVContent, template: str) -> str:
+def safe_photo_data_uri(value: Optional[str]) -> Optional[str]:
+    """Only allow inline image data URIs generated from an owned upload."""
+    if not value:
+        return None
+    candidate = value.strip()
+    if not re.fullmatch(
+        r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}",
+        candidate,
+    ):
+        return None
+    return candidate
+
+
+def render_html(
+    content: CVContent,
+    template: str,
+    *,
+    photo_data_uri: Optional[str] = None,
+    certificate_names: Optional[List[str]] = None,
+) -> str:
     """Print-ready standalone HTML. Same content, template-specific style."""
     if template not in TEMPLATES:
         template = "professional"
-    css = _TEMPLATE_CSS[template]
+    css = _TEMPLATE_CSS[template] + """
+    .cv-photo{float:right;max-width:110px;max-height:140px;object-fit:cover;border-radius:6px;margin:0 0 12px 16px}
+    """
     parts: List[str] = []
 
     name = ""
@@ -356,16 +377,31 @@ def render_html(content: CVContent, template: str) -> str:
         parts.append(f"<h2>{html.escape(section.heading)}</h2>" + "".join(body))
 
     contact = " · ".join(html.escape(c) for c in contact_bits if c)
+    photo_html = ""
+    safe_photo = safe_photo_data_uri(photo_data_uri)
+    if safe_photo:
+        photo_html = f'<img class="cv-photo" src="{html.escape(safe_photo, quote=True)}" alt="Candidate photo">'
     if template == "modern":
         head = (
-            f'<div class="banner"><h1>{html.escape(name or "Your Name")}</h1>'
+            f'<div class="banner">{photo_html}<h1>{html.escape(name or "Your Name")}</h1>'
             f'<div class="meta">{contact}</div></div>'
         )
     else:
         head = (
-            f"<h1>{html.escape(name or 'Your Name')}</h1>"
-            f'<div class="meta">{contact}</div>'
+            photo_html
+            + f"<h1>{html.escape(name or 'Your Name')}</h1>"
+            + f'<div class="meta">{contact}</div>'
         )
+
+    attachment_names = [
+        str(item).strip() for item in (certificate_names or []) if str(item).strip()
+    ][:10]
+    if attachment_names:
+        items = "".join(
+            f"<div class=\"entry\"><div class=\"title\">{html.escape(item)}</div></div>"
+            for item in attachment_names
+        )
+        parts.append(f"<h2>Certificates Attached</h2>{items}")
 
     return (
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"

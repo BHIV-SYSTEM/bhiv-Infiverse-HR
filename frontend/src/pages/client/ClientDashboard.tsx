@@ -6,6 +6,7 @@ import {
   getClientProfile,
   getJobById,
   deleteJob,
+  formatJobSalary,
   getClientApplicants,
   setClientRequiredDocuments,
   getClientApplicantDocumentBlob,
@@ -815,9 +816,7 @@ export default function ClientDashboard() {
                 <div className="text-center p-3 bg-gray-50 dark:bg-slate-700/50 rounded-lg">
                   <p className="text-xs text-gray-500 dark:text-gray-400">Salary</p>
                   <p className="font-semibold text-gray-900 dark:text-white">
-                    {selectedJob.salary_min != null || selectedJob.salary_max != null
-                      ? `${selectedJob.salary_min != null ? `₹${selectedJob.salary_min.toLocaleString('en-IN')}` : '—'}${selectedJob.salary_max != null ? ` - ₹${selectedJob.salary_max.toLocaleString('en-IN')}` : ''}`
-                      : 'Not mentioned'}
+                    {formatJobSalary(selectedJob)}
                   </p>
                 </div>
                 <div className="text-center p-3 bg-gray-50 dark:bg-slate-700/50 rounded-lg">

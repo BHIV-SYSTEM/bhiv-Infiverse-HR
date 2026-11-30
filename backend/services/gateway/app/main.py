@@ -57,7 +57,22 @@ from app.control_center_governance import (
 from app import tenant_registry
 from bson import ObjectId
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, field_validator, Field, model_validator
+try:
+    from pydantic import BaseModel, field_validator, model_validator, Field  # type: ignore
+except ImportError:  # Pydantic v1 compatibility (older deployments)
+    from pydantic import BaseModel, Field, root_validator, validator  # type: ignore
+
+    def field_validator(*fields, mode: str = "after", **kwargs):  # type: ignore
+        """Minimal v1 shim for the v2 ``field_validator`` decorator."""
+        return validator(*fields, pre=(mode == "before"), **kwargs)
+
+    def model_validator(*, mode: str = "after", **kwargs):  # type: ignore
+        """Minimal v1 shim for the v2 ``model_validator`` decorator."""
+        return root_validator(
+            pre=(mode == "before"),
+            skip_on_failure=(mode != "before"),
+            **kwargs,
+        )
 import time
 import asyncio
 import logging
@@ -597,8 +612,12 @@ class JobCreate(BaseModel):
     client_id: Optional[int] = None  # Legacy; prefer connection_id for recruiter job posting
     connection_id: Optional[str] = None  # Client's connection_id (shared from client dashboard); resolved to client_id
     employment_type: Optional[str] = "Full-time"
-    salary_min: Optional[float] = None  # Optional salary range (INR)
+    # Human-friendly job reference. The Mongo ObjectId remains the canonical id.
+    job_code: Optional[str] = None
+    salary_min: Optional[float] = None
     salary_max: Optional[float] = None
+    salary_currency: Optional[str] = "INR"
+    salary_period: Optional[str] = "annual"  # "monthly" or "annual"
     # Support frontend field name aliases for flexibility
     experience_required: Optional[str] = Field(None, alias='experience_required', exclude=True)
     job_type: Optional[str] = Field(None, alias='job_type', exclude=True)
@@ -646,7 +665,56 @@ class JobCreate(BaseModel):
             'leadership': 'lead'
         }
         return mapping.get(normalized, normalized)
-    
+
+    @field_validator('job_code', mode='before')
+    @classmethod
+    def normalize_job_code(cls, v) -> Optional[str]:
+        """Normalize an optional human-friendly job code.
+
+        Only letters, digits, '-' and '_' are kept. Blank values stay None so
+        the route can generate a simple unique code automatically.
+        """
+        if v is None:
+            return None
+        text = str(v).strip().upper().replace(' ', '-')
+        text = re.sub(r'[^A-Z0-9_-]+', '-', text)
+        text = re.sub(r'-{2,}', '-', text).strip('-_')
+        if not text:
+            return None
+        if len(text) > 32:
+            raise ValueError('job_code must be 32 characters or fewer')
+        return text
+
+    @field_validator('salary_currency', mode='before')
+    @classmethod
+    def normalize_salary_currency(cls, v) -> str:
+        """Accept common currency spellings, store a 3-letter uppercase code."""
+        if v is None or not str(v).strip():
+            return 'INR'
+        text = str(v).strip().upper()
+        aliases = {'RS': 'INR', 'RUPEE': 'INR', 'RUPEES': 'INR', 'USD$': 'USD'}
+        text = aliases.get(text, text)
+        if not re.fullmatch(r'[A-Z]{3}', text):
+            raise ValueError('salary_currency must be a 3-letter currency code (e.g. INR, USD)')
+        return text
+
+    @field_validator('salary_period', mode='before')
+    @classmethod
+    def normalize_salary_period(cls, v) -> str:
+        """Normalize monthly/annual (per month / per annum) spellings."""
+        if v is None or not str(v).strip():
+            return 'annual'
+        text = str(v).strip().lower()
+        aliases = {
+            'per month': 'monthly', 'month': 'monthly', 'mo': 'monthly', '/month': 'monthly',
+            'per annum': 'annual', 'year': 'annual', 'yearly': 'annual', '/year': 'annual',
+            'pa': 'annual', 'annum': 'annual',
+        }
+        text = aliases.get(text, text)
+        if text not in {'monthly', 'annual'}:
+            raise ValueError('salary_period must be "monthly" or "annual"')
+        return text
+
     model_config = {
         "json_schema_extra": {
             "example": {
@@ -1004,7 +1072,9 @@ async def create_job(job: JobCreate, auth: dict = Depends(get_auth)):
     
     try:
         db = await get_mongo_db()
+        _validate_job_salary(job)
         document = await _build_job_document(db, job, auth)
+        job_code = await _assign_unique_job_code(db, document)
 
         duplicate = await _find_duplicate_job(db, document)
         if duplicate:
@@ -1016,6 +1086,7 @@ async def create_job(job: JobCreate, auth: dict = Depends(get_auth)):
         return {
             "message": "Job created successfully",
             "job_id": job_id,
+            "job_code": job_code,
             "created_at": datetime.now(timezone.utc).isoformat()
         }
     except HTTPException:
@@ -1078,6 +1149,13 @@ async def _build_job_document(
     if employment_type:
         document["employment_type"] = employment_type
 
+    # Preserve the readable job code on update when the form leaves it blank.
+    document["job_code"] = (
+        job.job_code
+        or (existing_doc or {}).get("job_code")
+        or None
+    )
+
     client_id, resolved_connection_id = await _resolve_client_context(
         db,
         job,
@@ -1096,6 +1174,9 @@ async def _build_job_document(
         document["salary_max"] = float(job.salary_max)
     elif existing_doc and existing_doc.get("salary_max") is not None:
         document["salary_max"] = float(existing_doc.get("salary_max"))
+
+    document["salary_currency"] = (job.salary_currency or "INR").upper()
+    document["salary_period"] = (job.salary_period or "annual").lower()
 
     if auth.get("type") == "jwt_token" and auth.get("role") == "recruiter":
         rid = auth.get("user_id")
@@ -1121,8 +1202,11 @@ def _normalized_job_signature(document: Dict[str, Any]) -> Dict[str, Any]:
         "requirements": _normalize_job_text(document.get("requirements")).lower(),
         "description": _normalize_job_text(document.get("description")).lower(),
         "employment_type": _normalize_job_text(document.get("employment_type")).lower(),
+        "job_code": str(document.get("job_code") or "").upper(),
         "salary_min": float(document.get("salary_min")) if document.get("salary_min") is not None else None,
         "salary_max": float(document.get("salary_max")) if document.get("salary_max") is not None else None,
+        "salary_currency": str(document.get("salary_currency") or "INR").upper(),
+        "salary_period": str(document.get("salary_period") or "annual").lower(),
         "recruiter_id": str(document.get("recruiter_id")) if document.get("recruiter_id") is not None else None,
         "client_id": str(document.get("client_id")) if document.get("client_id") is not None else None,
         "status": _normalize_job_text(document.get("status")).lower() or "active",
@@ -1152,6 +1236,59 @@ async def _find_duplicate_job(db, document: Dict[str, Any], exclude_job_id: Opti
     if exclude_job_id and ObjectId.is_valid(exclude_job_id):
         query["_id"] = {"$ne": ObjectId(exclude_job_id)}
     return await db.jobs.find_one(query)
+
+
+def _generate_job_code() -> str:
+    """Generate a short, human-friendly, unique-looking job reference."""
+    return f"JOB-{datetime.now(timezone.utc):%y%m%d}-{secrets.token_hex(2).upper()}"
+
+
+def _validate_job_salary(job: "JobCreate") -> None:
+    """Reject an inverted range before it reaches storage."""
+    if (
+        job.salary_min is not None
+        and job.salary_max is not None
+        and job.salary_min > job.salary_max
+    ):
+        raise HTTPException(
+            status_code=422, detail="salary_min cannot be greater than salary_max"
+        )
+
+
+async def _assign_unique_job_code(
+    db,
+    document: Dict[str, Any],
+    existing_doc: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Ensure the document carries a normalized, unique job_code.
+
+    A caller-supplied code is validated for uniqueness. A blank code is filled
+    with a simple generated reference so every job has a readable short code,
+    while the Mongo ObjectId remains the canonical internal identifier.
+    """
+    code = str(document.get("job_code") or "").strip().upper() or None
+    query_exclusion = {}
+    if existing_doc and existing_doc.get("_id") is not None:
+        query_exclusion = {"_id": {"$ne": existing_doc["_id"]}}
+
+    if code:
+        query = {"job_code": code}
+        query.update(query_exclusion)
+        if await db.jobs.find_one(query):
+            raise HTTPException(status_code=409, detail=f"Job code '{code}' is already in use")
+    else:
+        for _ in range(5):
+            generated = _generate_job_code()
+            query = {"job_code": generated}
+            query.update(query_exclusion)
+            if not await db.jobs.find_one(query):
+                code = generated
+                break
+        if not code:
+            raise HTTPException(status_code=409, detail="Unable to generate a unique job code")
+
+    document["job_code"] = code
+    return code
 
 
 async def _get_owned_job_or_403(db, job_id: str, auth: dict) -> Dict[str, Any]:
@@ -1242,6 +1379,7 @@ async def list_jobs(
                 {"department": {"$regex": q, "$options": "i"}},
                 {"requirements": {"$regex": q, "$options": "i"}},
                 {"description": {"$regex": q, "$options": "i"}},
+                {"job_code": {"$regex": q, "$options": "i"}},
             ]
         if skills and skills.strip():
             query["requirements"] = {"$regex": re.escape(skills.strip())[:200], "$options": "i"}
@@ -1266,8 +1404,11 @@ async def list_jobs(
                 "description": doc.get("description"),
                 "job_type": doc.get("job_type") or doc.get("employment_type"),
                 "employment_type": doc.get("employment_type"),
+                "job_code": doc.get("job_code"),
                 "salary_min": salary_min,
                 "salary_max": salary_max,
+                "salary_currency": doc.get("salary_currency") or "INR",
+                "salary_period": doc.get("salary_period") or "annual",
                 "created_at": doc.get("created_at").isoformat() if doc.get("created_at") else None
             })
         return {"jobs": jobs, "count": len(jobs)}
@@ -1446,8 +1587,11 @@ async def get_job_by_id(job_id: str, auth: Optional[dict] = Depends(get_optional
             "description": doc.get("description"),
             "job_type": doc.get("job_type") or doc.get("employment_type"),
             "employment_type": doc.get("employment_type"),
+            "job_code": doc.get("job_code"),
             "salary_min": salary_min,
             "salary_max": salary_max,
+            "salary_currency": doc.get("salary_currency") or "INR",
+            "salary_period": doc.get("salary_period") or "annual",
             "status": doc.get("status"),
             "created_at": doc.get("created_at").isoformat() if doc.get("created_at") else None,
         }
@@ -1473,7 +1617,9 @@ async def update_job(job_id: str, job: JobCreate, auth: dict = Depends(get_auth)
     try:
         db = await get_mongo_db()
         existing_doc = await _get_owned_job_or_403(db, job_id, auth)
+        _validate_job_salary(job)
         updated_document = await _build_job_document(db, job, auth, existing_doc=existing_doc)
+        job_code = await _assign_unique_job_code(db, updated_document, existing_doc)
 
         if _normalized_job_signature(existing_doc) == _normalized_job_signature(updated_document):
             raise HTTPException(status_code=409, detail="Job already exists. No changes detected.")
@@ -1493,6 +1639,7 @@ async def update_job(job_id: str, job: JobCreate, auth: dict = Depends(get_auth)
         return {
             "message": "Job updated successfully",
             "job_id": str(existing_doc.get("_id")),
+            "job_code": job_code,
             "updated_at": update_fields["updated_at"].isoformat(),
         }
     except HTTPException:
@@ -4680,8 +4827,11 @@ async def get_client_jobs(auth=Depends(get_auth)):
                 "description": doc.get("description"),
                 "job_type": doc.get("job_type") or doc.get("employment_type"),
                 "employment_type": doc.get("employment_type"),
+                "job_code": doc.get("job_code"),
                 "salary_min": salary_min,
                 "salary_max": salary_max,
+                "salary_currency": doc.get("salary_currency") or "INR",
+                "salary_period": doc.get("salary_period") or "annual",
                 "created_at": doc.get("created_at").isoformat() if doc.get("created_at") else None,
                 "applicants": counts["applicants"],
                 "shortlisted": counts["shortlisted"],
@@ -6139,8 +6289,11 @@ async def get_recruiter_jobs(auth=Depends(get_auth)):
                 "description": doc.get("description"),
                 "job_type": doc.get("job_type") or doc.get("employment_type"),
                 "employment_type": doc.get("employment_type"),
+                "job_code": doc.get("job_code"),
                 "salary_min": salary_min,
                 "salary_max": salary_max,
+                "salary_currency": doc.get("salary_currency") or "INR",
+                "salary_period": doc.get("salary_period") or "annual",
                 "created_at": doc.get("created_at").isoformat() if doc.get("created_at") else None,
                 "applicants": counts["applicants"],
                 "shortlisted": counts["shortlisted"],

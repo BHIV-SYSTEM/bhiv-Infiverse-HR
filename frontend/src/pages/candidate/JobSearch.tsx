@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import toast from 'react-hot-toast'
-import { getJobs, getJobSuggestions, getJobSkillSuggestions, getJobLocationSuggestions, applyForJob, getOrCreateBackendCandidateId, getCandidateApplications, type Job, type JobFilters } from '../../services/api'
+import { getJobs, getJobSuggestions, getJobSkillSuggestions, getJobLocationSuggestions, applyForJob, formatJobSalary, getOrCreateBackendCandidateId, getCandidateApplications, type Job, type JobFilters } from '../../services/api'
 import AutocompleteSearch from '../../components/AutocompleteSearch'
 import { useAuth } from '../../context/AuthContext'
 import { authStorage } from '../../utils/authStorage'
@@ -406,9 +406,9 @@ export default function JobSearch() {
               )}
 
               {/* Salary */}
-              {(job.salary_min || job.salary_max) && (
+              {formatJobSalary(job) !== 'Not mentioned' && (
                 <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
-                  ₹{job.salary_min?.toLocaleString() || 'N/A'} - ₹{job.salary_max?.toLocaleString() || 'N/A'} / year
+                  {formatJobSalary(job)}
                 </p>
               )}
 
@@ -483,19 +483,9 @@ export default function JobSearch() {
                   <p className="font-semibold text-gray-900 dark:text-white">{selectedJob.department || 'N/A'}</p>
                 </div>
                 <div className="text-center p-3 bg-gray-50 dark:bg-slate-700/50 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Salary Range (INR)</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Salary Range</p>
                   <p className="font-semibold text-gray-900 dark:text-white">
-                    {selectedJob.salary_min != null || selectedJob.salary_max != null
-                      ? (() => {
-                          const min = selectedJob.salary_min != null ? Number(selectedJob.salary_min) : null
-                          const max = selectedJob.salary_max != null ? Number(selectedJob.salary_max) : null
-                          const fmt = (n: number) => n.toLocaleString('en-IN')
-                          if (min != null && max != null) return `₹${fmt(min)} – ₹${fmt(max)}`
-                          if (min != null) return `₹${fmt(min)}+`
-                          if (max != null) return `Up to ₹${fmt(max)}`
-                          return 'Not mentioned'
-                        })()
-                      : 'Not mentioned'}
+                    {formatJobSalary(selectedJob)}
                   </p>
                 </div>
               </div>
