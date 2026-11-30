@@ -724,14 +724,16 @@ function normalizeJob(raw: Record<string, unknown>): Job {
   }
 }
 
-/** Prefer the readable job code, falling back to the canonical ObjectId. */
+/** Stable short reference: stored job code, or a 6-char code derived from the ObjectId. */
 export function jobReference(job: Pick<Job, 'job_code' | 'id'>): string {
-  return job.job_code || job.id
+  if (job.job_code) return job.job_code
+  const id = job.id || ''
+  return id ? id.slice(0, 6).toUpperCase() : 'N/A'
 }
 
 /** Consistent label for job dropdowns and tables across the product. */
 export function jobLabel(job: Job): string {
-  return job.job_code ? `${job.job_code} · ${job.title}` : `${job.title} · ${job.id}`
+  return `${jobReference(job)} · ${job.title}`
 }
 
 /** Format a job's salary range with its currency and pay period. */

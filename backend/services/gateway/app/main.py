@@ -1239,8 +1239,22 @@ async def _find_duplicate_job(db, document: Dict[str, Any], exclude_job_id: Opti
 
 
 def _generate_job_code() -> str:
-    """Generate a short, human-friendly, unique-looking job reference."""
-    return f"JOB-{datetime.now(timezone.utc):%y%m%d}-{secrets.token_hex(2).upper()}"
+    """Generate a short, human-friendly job reference (6 hex characters)."""
+    return secrets.token_hex(3).upper()
+
+
+def _job_reference(doc: Dict[str, Any]) -> str:
+    """Return a short job reference for display.
+
+    Uses the stored job_code when present. Older jobs created before that field
+    existed derive a stable short code from their ObjectId, so a 24-character
+    internal id is never exposed as a "Job Ref".
+    """
+    code = doc.get("job_code")
+    if code:
+        return str(code).upper()
+    object_id = str(doc.get("_id") or doc.get("id") or "")
+    return object_id[:6].upper() or "N/A"
 
 
 def _validate_job_salary(job: "JobCreate") -> None:
@@ -1404,7 +1418,7 @@ async def list_jobs(
                 "description": doc.get("description"),
                 "job_type": doc.get("job_type") or doc.get("employment_type"),
                 "employment_type": doc.get("employment_type"),
-                "job_code": doc.get("job_code"),
+                "job_code": _job_reference(doc),
                 "salary_min": salary_min,
                 "salary_max": salary_max,
                 "salary_currency": doc.get("salary_currency") or "INR",
@@ -1587,7 +1601,7 @@ async def get_job_by_id(job_id: str, auth: Optional[dict] = Depends(get_optional
             "description": doc.get("description"),
             "job_type": doc.get("job_type") or doc.get("employment_type"),
             "employment_type": doc.get("employment_type"),
-            "job_code": doc.get("job_code"),
+            "job_code": _job_reference(doc),
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": doc.get("salary_currency") or "INR",
@@ -4827,7 +4841,7 @@ async def get_client_jobs(auth=Depends(get_auth)):
                 "description": doc.get("description"),
                 "job_type": doc.get("job_type") or doc.get("employment_type"),
                 "employment_type": doc.get("employment_type"),
-                "job_code": doc.get("job_code"),
+                "job_code": _job_reference(doc),
                 "salary_min": salary_min,
                 "salary_max": salary_max,
                 "salary_currency": doc.get("salary_currency") or "INR",
@@ -6289,7 +6303,7 @@ async def get_recruiter_jobs(auth=Depends(get_auth)):
                 "description": doc.get("description"),
                 "job_type": doc.get("job_type") or doc.get("employment_type"),
                 "employment_type": doc.get("employment_type"),
-                "job_code": doc.get("job_code"),
+                "job_code": _job_reference(doc),
                 "salary_min": salary_min,
                 "salary_max": salary_max,
                 "salary_currency": doc.get("salary_currency") or "INR",

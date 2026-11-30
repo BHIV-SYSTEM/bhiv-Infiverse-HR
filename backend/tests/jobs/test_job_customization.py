@@ -20,7 +20,7 @@ for path in (BACKEND_DIR, GATEWAY_DIR):
 
 from fastapi import HTTPException  # noqa: E402
 
-from app.main import JobCreate, _generate_job_code, _validate_job_salary  # noqa: E402
+from app.main import JobCreate, _generate_job_code, _job_reference, _validate_job_salary  # noqa: E402
 
 
 BASE_JOB = {
@@ -76,4 +76,11 @@ def test_inverted_salary_range_is_rejected():
 def test_generated_job_code_is_short_and_readable():
     code = _generate_job_code()
 
-    assert re.fullmatch(r"JOB-\d{6}-[0-9A-F]{4}", code)
+    assert re.fullmatch(r"[0-9A-F]{6}", code)
+
+
+def test_job_reference_shortens_legacy_object_ids():
+    assert _job_reference({"job_code": "DEV-2026-Q1"}) == "DEV-2026-Q1"
+    assert _job_reference({"_id": "6af058bb873b013ca54f0d3c"}) == "6AF058"
+    assert _job_reference({"id": "6af058bb873b013ca54f0d3c"}) == "6AF058"
+    assert _job_reference({}) == "N/A"
