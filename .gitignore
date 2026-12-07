@@ -74,3 +74,13 @@ bhiv-intelligence-samachar/
 backend/docs/
 backend/handover/
 Updated Docs/archived/
+
+# ==========================================================
+# Git hygiene — environment files (defense-in-depth)
+# QA finding: hackaverse-frontend/.env must never be tracked.
+# The primary .gitignore rule (.env) already covers this, but
+# we add an explicit entry as belt-and-suspenders.
+# ==========================================================
+hackaverse-frontend/.env
+hackaverse-frontend/.env.*
+!hackaverse-frontend/.env.example

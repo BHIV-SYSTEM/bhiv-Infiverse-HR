@@ -163,13 +163,30 @@ async def publish_enrolment(
       SIMULATED is NEVER to be reported as LIVE.
     * ``FAILED``   — delivery attempted and rejected/errored.
     """
-    # Phase 5D (P0-3): supplied trace_id must be UUIDv4; the gateway's own
+    # F3 fix (P0-3): supplied trace_id must be UUIDv4; the gateway's own
     # X-Trace-Id (UUIDv4) is propagated outbound on delivery.
     if body.trace_id and not is_uuid_v4(body.trace_id):
         raise HTTPException(status_code=422, detail="trace_id must be a valid UUIDv4")
     gateway_trace_id = (getattr(request.state, "trace_id", "") or "").strip() or None
     if gateway_trace_id and not is_uuid_v4(gateway_trace_id):
         gateway_trace_id = None
+    # F3 fix: when both header and body supply a trace_id they MUST agree
+    # (after lowercasing). A mismatch is a client error — reject with 422 so
+    # HackaVerse never receives an envelope whose trace doesn't match the
+    # outbound X-Trace-Id header.
+    # NOTE: only enforce when the caller explicitly sent X-Trace-Id in the
+    # request; a gateway-generated trace (no header) must not conflict with a
+    # body-supplied trace because the caller legitimately owns both values.
+    header_trace_explicit = getattr(request.state, "trace_id_from_header", False)
+    if body.trace_id and gateway_trace_id and header_trace_explicit:
+        if body.trace_id.lower().strip() != gateway_trace_id.lower().strip():
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "trace_id body field and X-Trace-Id header must agree — "
+                    "envelope and outbound header must carry the same trace"
+                ),
+            )
     # Audit: body.trace_id wins; otherwise adopt the gateway header so the
     # envelope and the X-Trace-Id header can never disagree.
     effective_trace_id = body.trace_id or gateway_trace_id

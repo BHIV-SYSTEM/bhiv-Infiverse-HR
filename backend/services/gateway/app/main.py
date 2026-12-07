@@ -562,19 +562,39 @@ app.middleware("http")(rate_limit_middleware)
 @app.middleware("http")
 async def correlation_id_middleware(request: Request, call_next):
     correlation_id = request.headers.get("X-Correlation-ID") or str(uuid.uuid4())
-    # Phase 5D (P0-3): gateway-generated X-Trace-Id (UUIDv4). A client may
-    # supply its own, but it MUST be a valid UUIDv4 — otherwise 400.
+    # F3 fix (P0-3): gateway-generated X-Trace-Id (UUIDv4). A client may
+    # supply its own, but it MUST be a valid UUIDv4 in canonical hyphenated
+    # form (8-4-4-4-12). Unhyphenated (32-hex) or otherwise non-canonical
+    # values are rejected with 400 — Sampada must never silently normalize
+    # them, because HackaVerse validates the exact string on ingest.
+    _UUID_V4_RE = __import__("re").compile(
+        r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    )
     incoming_trace = (request.headers.get("X-Trace-Id") or "").strip()
     if incoming_trace:
         try:
             from app.lineage_envelope import is_uuid_v4
 
+            # Reject if not a valid UUIDv4 at all.
             if not is_uuid_v4(incoming_trace):
                 return JSONResponse(
                     status_code=400,
                     content={"detail": "X-Trace-Id must be a valid UUIDv4"},
                 )
-            trace_id = str(uuid.UUID(incoming_trace)).lower()
+            # Reject if not already in canonical hyphenated lowercase form.
+            # This ensures Sampada never transparently normalizes unhyphenated
+            # values that HackaVerse would then reject on the other side (F3).
+            if not _UUID_V4_RE.match(incoming_trace.lower()):
+                return JSONResponse(
+                    status_code=400,
+                    content={
+                        "detail": (
+                            "X-Trace-Id must be a canonical hyphenated UUIDv4 "
+                            "(xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx)"
+                        )
+                    },
+                )
+            trace_id = incoming_trace.lower()
         except Exception:
             return JSONResponse(
                 status_code=400,
@@ -584,6 +604,10 @@ async def correlation_id_middleware(request: Request, call_next):
         trace_id = str(uuid.uuid4())
     request.state.correlation_id = correlation_id
     request.state.trace_id = trace_id
+    # F3 fix: record whether the trace came from an explicit client header so
+    # downstream handlers can enforce header/body agreement only when the
+    # caller actually supplied X-Trace-Id (not when the gateway generated it).
+    request.state.trace_id_from_header = bool(incoming_trace)
     response = await call_next(request)
     response.headers["X-Correlation-ID"] = correlation_id
     response.headers["X-Trace-Id"] = trace_id

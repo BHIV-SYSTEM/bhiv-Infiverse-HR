@@ -457,8 +457,10 @@ def api_client(monkeypatch, store):
                     content={"detail": "X-Trace-Id must be a valid UUIDv4"},
                 )
             request.state.trace_id = header
+            request.state.trace_id_from_header = True
         else:
             request.state.trace_id = str(_uuid.uuid4())
+            request.state.trace_id_from_header = False
         return await call_next(request)
 
     app.include_router(identity_routes.router, prefix="/api/v1")
@@ -931,5 +933,76 @@ def test_invalid_gateway_header_trace_rejected(api_client):
         headers={**AUTH, "X-Trace-Id": "trace-not-a-uuid"},
     )
     assert resp.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# F3 regression: unhyphenated trace and header/body mismatch
+# ---------------------------------------------------------------------------
+
+
+def test_unhyphenated_trace_id_header_rejected(api_client):
+    """F3 fix: Sampada must reject unhyphenated UUIDv4 in X-Trace-Id.
+
+    An unhyphenated value like ``xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`` is a valid
+    UUID but NOT a valid UUIDv4 in canonical form.  Previously Sampada would
+    silently normalize it via uuid.UUID(), producing a value HackaVerse would
+    reject on ingest (because HackaVerse validates the exact string).
+    """
+    import uuid as _uuid
+
+    raw = str(_uuid.uuid4()).replace("-", "")  # 32-hex, no hyphens
+    resp = api_client.post(
+        "/api/v1/identity/abhiruchi/intake",
+        json=institute_payload(),
+        headers={**AUTH, "X-Trace-Id": raw},
+    )
+    assert resp.status_code == 400, (
+        f"Unhyphenated trace '{raw}' should be rejected 400, got {resp.status_code}"
+    )
+
+
+def test_publish_mismatched_header_body_trace_rejected(api_client):
+    """F3 fix: when both X-Trace-Id header and body.trace_id are supplied they
+    must agree.  A mismatch would cause the outbound X-Trace-Id header to
+    HackaVerse to differ from the envelope's trace_id — rejected with 422.
+    """
+    import uuid as _uuid
+
+    created = api_client.post(
+        "/api/v1/identity/abhiruchi/intake", json=institute_payload(), headers=AUTH
+    ).json()
+    local_id = created["record"]["sampada_local_id"]
+
+    header_trace = str(_uuid.uuid4())
+    body_trace = str(_uuid.uuid4())  # different from header
+    resp = api_client.post(
+        "/api/v1/identity/enrolment/publish",
+        json={"sampada_local_id": local_id, "dry_run": True, "trace_id": body_trace},
+        headers={**AUTH, "X-Trace-Id": header_trace},
+    )
+    assert resp.status_code == 422, (
+        f"Mismatched header/body trace should be 422, got {resp.status_code}: {resp.text}"
+    )
+    assert "trace" in resp.json()["detail"].lower()
+
+
+def test_publish_matching_header_body_trace_accepted(api_client):
+    """F3 fix: when header and body trace agree the request succeeds."""
+    import uuid as _uuid
+
+    created = api_client.post(
+        "/api/v1/identity/abhiruchi/intake", json=institute_payload(), headers=AUTH
+    ).json()
+    local_id = created["record"]["sampada_local_id"]
+
+    shared_trace = str(_uuid.uuid4())
+    resp = api_client.post(
+        "/api/v1/identity/enrolment/publish",
+        json={"sampada_local_id": local_id, "dry_run": True, "trace_id": shared_trace},
+        headers={**AUTH, "X-Trace-Id": shared_trace},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["envelope"]["trace_id"] == shared_trace
+    assert resp.json()["trace_id"] == shared_trace
 
 
