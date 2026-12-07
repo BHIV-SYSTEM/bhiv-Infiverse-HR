@@ -1,5 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 
+// Landing Page
+import LandingPage from './pages/LandingPage'
+
 // Recruiter Pages
 import RecruiterDashboard from './pages/recruiter/Dashboard'
 import JobCreation from './pages/recruiter/JobCreation'
@@ -26,6 +29,9 @@ import ShortlistReview from './pages/client/ShortlistReview'
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* Landing Page */}
+      <Route path="/" element={<LandingPage />} />
+      
       {/* Recruiter Routes */}
       <Route path="/recruiter" element={<RecruiterDashboard />} />
       <Route path="/recruiter/create-job" element={<JobCreation />} />
