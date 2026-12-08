@@ -1,399 +1,360 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { BrandMark, Icon, ThemeMenu, type IconName } from '../components/ui'
+
+const navLinks = [
+  { label: 'Platform', href: '#platform' },
+  { label: 'How it works', href: '#how-it-works' },
+  { label: 'For everyone', href: '#roles' },
+  { label: 'Why Sampada', href: '#why' },
+]
+
+const features: { icon: IconName; title: string; copy: string; tone: string }[] = [
+  {
+    icon: 'target',
+    title: 'AI-assisted matching',
+    copy: 'Rank every applicant on skills, experience and intent — not just keywords.',
+    tone: 'from-emerald-500/15 to-teal-500/10 text-emerald-600 dark:text-emerald-300',
+  },
+  {
+    icon: 'users',
+    title: 'One shared pipeline',
+    copy: 'Recruiters, clients and candidates finally see the same source of truth.',
+    tone: 'from-blue-500/15 to-cyan-500/10 text-blue-600 dark:text-blue-300',
+  },
+  {
+    icon: 'shield',
+    title: 'NDA-first workflows',
+    copy: 'Document gates and tenant-scoped access keep every engagement compliant.',
+    tone: 'from-violet-500/15 to-fuchsia-500/10 text-violet-600 dark:text-violet-300',
+  },
+  {
+    icon: 'file-text',
+    title: 'Built-in CV builder',
+    copy: 'Candidates craft a polished, match-ready profile in minutes.',
+    tone: 'from-amber-500/15 to-orange-500/10 text-amber-600 dark:text-amber-300',
+  },
+  {
+    icon: 'calendar',
+    title: 'Interview coordination',
+    copy: 'Scheduling, reminders and feedback loops without the email ping-pong.',
+    tone: 'from-rose-500/15 to-pink-500/10 text-rose-600 dark:text-rose-300',
+  },
+  {
+    icon: 'activity',
+    title: 'Live analytics',
+    copy: 'Time-to-fill, conversion and pipeline health, updated in real time.',
+    tone: 'from-indigo-500/15 to-purple-500/10 text-indigo-600 dark:text-indigo-300',
+  },
+]
+
+const roles: { id: string; title: string; copy: string; icon: IconName; bullets: string[]; tone: string }[] = [
+  {
+    id: 'candidate',
+    title: 'Candidates',
+    copy: 'Find roles that actually fit, and keep every application moving.',
+    icon: 'user',
+    bullets: ['AI-matched job feed', 'Professional CV builder', 'Interview & task tracking'],
+    tone: 'from-blue-500 to-cyan-500',
+  },
+  {
+    id: 'recruiter',
+    title: 'Recruiters',
+    copy: 'Screen faster, coordinate clients and never lose a candidate in the noise.',
+    icon: 'briefcase',
+    bullets: ['AI shortlisting', 'Client-linked job posts', 'Automation & batch tools'],
+    tone: 'from-emerald-500 to-teal-500',
+  },
+  {
+    id: 'client',
+    title: 'Clients',
+    copy: 'See the real pipeline, review shortlists and approve with confidence.',
+    icon: 'building',
+    bullets: ['Live recruiter monitoring', 'Shortlist review', 'NDA & document approvals'],
+    tone: 'from-violet-500 to-fuchsia-500',
+  },
+]
+
+const steps: { icon: IconName; title: string; copy: string }[] = [
+  { icon: 'plus', title: 'Create & publish', copy: 'Define the role and publish it to the right talent pool.' },
+  { icon: 'sparkles', title: 'Match & screen', copy: 'Sampada ranks applicants against the role in seconds.' },
+  { icon: 'users', title: 'Review together', copy: 'Clients and recruiters collaborate on one shortlist.' },
+  { icon: 'award', title: 'Interview & hire', copy: 'Schedule, collect feedback and send the offer.' },
+]
 
 export default function LandingPage() {
+  const [mobileOpen, setMobileOpen] = useState(false)
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      {/* Background Effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 right-20 w-[600px] h-[600px] bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 rounded-full mix-blend-multiply filter blur-3xl animate-blob" />
-        <div className="absolute bottom-20 left-20 w-[500px] h-[500px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-br from-blue-500/10 to-teal-500/10 rounded-full mix-blend-multiply filter blur-3xl" />
-      </div>
+    <div className="relative min-h-screen overflow-x-hidden text-[hsl(var(--foreground))]">
+      {/* Ambient background */}
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-page-mesh" aria-hidden="true" />
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 bg-grid opacity-[0.18] [mask-image:radial-gradient(75%_60%_at_50%_0%,#000_10%,transparent_75%)]"
+        aria-hidden="true"
+      />
 
-      {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-900/80 backdrop-blur-xl border-b border-slate-700/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo */}
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-purple-500 to-pink-500 p-0.5">
-                <div className="w-full h-full rounded-xl bg-slate-900 flex items-center justify-center">
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                </div>
-              </div>
-              <span className="text-xl font-bold">
-                <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">Sampada</span>
-              </span>
-            </div>
+      {/* ================= NAV ================= */}
+      <header className="sticky top-0 z-50 border-b border-[hsl(var(--border)/0.7)] bg-[hsl(var(--surface)/0.78)] backdrop-blur-2xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link to="/welcome" className="flex items-center gap-2.5">
+            <BrandMark size={38} />
+            <span className="font-heading text-lg font-bold tracking-tight text-shimmer sm:text-xl">Sampada</span>
+          </Link>
 
-            {/* Nav Links */}
-            <div className="hidden md:flex items-center gap-8">
-              <a href="#features" className="text-gray-300 hover:text-white transition-colors">Features</a>
-              <a href="#how-it-works" className="text-gray-300 hover:text-white transition-colors">How It Works</a>
-              <a href="#use-cases" className="text-gray-300 hover:text-white transition-colors">Use Cases</a>
-              <a href="#pricing" className="text-gray-300 hover:text-white transition-colors">Pricing</a>
-            </div>
-
-            {/* Auth Buttons */}
-            <div className="flex items-center gap-3">
-              <Link
-                to="/auth?mode=login"
-                className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white transition-colors"
+          <nav className="hidden items-center gap-1 lg:flex">
+            {navLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="rounded-lg px-3 py-2 text-[13px] font-semibold text-[hsl(var(--muted-foreground))] transition-colors hover:bg-[hsl(var(--muted)/0.8)] hover:text-[hsl(var(--foreground))]"
               >
-                Sign In
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-1.5">
+            <ThemeMenu compact />
+            <Link
+              to="/auth?mode=login"
+              className="hidden rounded-lg px-3 py-2 text-[13px] font-semibold text-[hsl(var(--foreground))] transition-colors hover:bg-[hsl(var(--muted))] sm:block"
+            >
+              Sign in
+            </Link>
+            <Link to="/auth?mode=signup" className="btn-primary hidden h-9 !px-4 !text-[13px] sm:inline-flex">
+              Get started
+              <Icon name="arrow-right" size={14} />
+            </Link>
+            <button
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="grid h-9 w-9 place-items-center rounded-lg border border-[hsl(var(--border))] text-[hsl(var(--foreground))] lg:hidden"
+              aria-label="Toggle menu"
+              aria-expanded={mobileOpen}
+            >
+              <Icon name={mobileOpen ? 'x' : 'menu'} size={18} />
+            </button>
+          </div>
+        </div>
+
+        {mobileOpen && (
+          <div className="border-t border-[hsl(var(--border))] bg-[hsl(var(--surface))] px-4 py-3 lg:hidden">
+            <div className="grid gap-1">
+              {navLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link to="/auth?mode=login" className="btn-outline !text-xs">
+                Sign in
               </Link>
-              <Link
-                to="/auth?mode=signup"
-                className="px-5 py-2.5 text-sm font-medium bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-xl hover:from-emerald-600 hover:to-cyan-600 transition-all shadow-lg shadow-emerald-500/25"
-              >
-                Get Started
+              <Link to="/auth?mode=signup" className="btn-primary !text-xs">
+                Get started
               </Link>
             </div>
           </div>
+        )}
+      </header>
+
+      {/* ================= HERO ================= */}
+      <section className="relative overflow-hidden px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:px-8 lg:pb-24">
+        {/* Floating glyphs */}
+        <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden="true">
+          {[
+            { icon: 'sparkles' as IconName, top: '12%', left: '4%', size: 44, delay: '0s' },
+            { icon: 'target' as IconName, top: '26%', right: '6%', size: 40, delay: '1.4s' },
+            { icon: 'users' as IconName, bottom: '18%', left: '7%', size: 36, delay: '2.2s' },
+            { icon: 'shield' as IconName, bottom: '12%', right: '10%', size: 42, delay: '0.8s' },
+          ].map((item) => (
+            <span
+              key={item.icon}
+              className="float-icon"
+              style={{
+                top: item.top,
+                left: item.left,
+                right: item.right,
+                bottom: item.bottom,
+                width: item.size,
+                height: item.size,
+                animationDelay: item.delay,
+              }}
+            >
+              <Icon name={item.icon} size={Math.round(item.size * 0.45)} />
+            </span>
+          ))}
         </div>
-      </nav>
 
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Hero Content */}
-            <div className="text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-full mb-6">
-                <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-                <span className="text-sm text-emerald-400 font-medium">AI-Powered Recruitment Platform</span>
-              </div>
-              
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight mb-6">
-                Transform Your{' '}
-                <span className="bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-400 bg-clip-text text-transparent">
-                  Hiring Process
-                </span>{' '}
-                with AI
-              </h1>
-              
-              <p className="text-lg text-gray-400 mb-8 max-w-xl mx-auto lg:mx-0">
-                Sampada is the intelligent HR recruitment system that matches candidates with jobs using advanced AI algorithms. Streamline your hiring workflow from job posting to onboarding.
-              </p>
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.02fr_1fr] lg:gap-16">
+          <div className="text-center lg:text-left">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[hsl(var(--primary)/0.28)] bg-[hsl(var(--primary)/0.08)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[hsl(var(--primary))]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--primary))] animate-pulse" />
+              AI-powered recruitment, end to end
+            </span>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                <Link
-                  to="/auth?mode=signup"
-                  className="px-8 py-4 text-lg font-semibold bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-2xl hover:from-emerald-600 hover:to-cyan-600 transition-all shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-2"
-                >
-                  Start Free Trial
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </Link>
-                <Link
-                  to="/auth?mode=login"
-                  className="px-8 py-4 text-lg font-semibold bg-slate-800 text-white rounded-2xl border border-slate-700 hover:bg-slate-700 transition-all flex items-center justify-center gap-2"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                  View Demo
-                </Link>
-              </div>
+            <h1 className="mt-6 font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl">
+              Hiring that feels{' '}
+              <span className="text-gradient">effortless</span>
+              <br className="hidden sm:block" /> for everyone involved.
+            </h1>
 
-              {/* Stats */}
-              <div className="grid grid-cols-3 gap-6 mt-12 pt-8 border-t border-slate-700/50">
-                <div className="text-center lg:text-left">
-                  <div className="text-3xl font-bold text-white">10K+</div>
-                  <div className="text-sm text-gray-400">Active Users</div>
-                </div>
-                <div className="text-center lg:text-left">
-                  <div className="text-3xl font-bold text-white">95%</div>
-                  <div className="text-sm text-gray-400">Match Accuracy</div>
-                </div>
-                <div className="text-center lg:text-left">
-                  <div className="text-3xl font-bold text-white">50%</div>
-                  <div className="text-sm text-gray-400">Time Saved</div>
-                </div>
-              </div>
+            <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[hsl(var(--muted-foreground))] sm:text-base lg:mx-0">
+              Sampada is the shared HR workspace for recruiters, clients and candidates — matching the right people
+              to the right roles with clarity, speed and trust.
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
+              <Link to="/auth?mode=signup" className="btn-primary !h-12 !px-6 !text-sm">
+                Start free
+                <Icon name="arrow-right" size={17} />
+              </Link>
+              <Link to="/auth?mode=login" className="btn-outline !h-12 !px-6 !text-sm">
+                <Icon name="login" size={16} />
+                Sign in to your portal
+              </Link>
             </div>
 
-            {/* Hero Image/Illustration */}
-            <div className="relative">
-              <div className="relative bg-gradient-to-br from-slate-800 to-slate-900 rounded-3xl p-8 border border-slate-700/50 shadow-2xl">
-                {/* Dashboard Mockup */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center">
-                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="text-white font-semibold">AI Match Score</div>
-                      <div className="text-gray-400 text-sm">Real-time candidate analysis</div>
-                    </div>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] font-semibold text-[hsl(var(--muted-foreground))] lg:justify-start">
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="check-circle" size={13} className="text-emerald-500" />
+                No credit card required
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="check-circle" size={13} className="text-emerald-500" />
+                NDA-aware by default
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="check-circle" size={13} className="text-emerald-500" />
+                Setup in minutes
+              </span>
+            </div>
+          </div>
+
+          {/* Product preview */}
+          <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+            <div className="absolute -inset-4 rounded-[2rem] bg-brand-soft blur-2xl" aria-hidden="true" />
+            <div className="relative overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card)/0.92)] p-4 shadow-lg backdrop-blur-xl sm:p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-gradient text-white shadow-md">
+                    <Icon name="sparkles" size={17} />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-bold">AI match feed</p>
+                    <p className="text-[10px] text-[hsl(var(--muted-foreground))]">Updated just now</p>
                   </div>
-                  
-                  {/* Candidate Cards */}
-                  {[
-                    { name: 'Priya Sharma', role: 'Full Stack Developer', score: 94, skills: ['React', 'Node.js', 'Python'] },
-                    { name: 'Rahul Verma', role: 'Data Scientist', score: 87, skills: ['Python', 'ML', 'SQL'] },
-                    { name: 'Anita Desai', role: 'UX Designer', score: 82, skills: ['Figma', 'Research', 'Prototyping'] },
-                  ].map((candidate, i) => (
-                    <div key={i} className="bg-slate-800/50 rounded-xl p-4 border border-slate-700/50 hover:border-emerald-500/50 transition-colors">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-semibold">
-                            {candidate.name[0]}
-                          </div>
-                          <div>
-                            <div className="text-white font-medium">{candidate.name}</div>
-                            <div className="text-gray-400 text-sm">{candidate.role}</div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="text-right">
-                            <div className="text-emerald-400 font-bold">{candidate.score}%</div>
-                            <div className="text-gray-500 text-xs">Match</div>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex gap-2 mt-3">
-                        {candidate.skills.map((skill, j) => (
-                          <span key={j} className="px-2 py-1 bg-slate-700/50 rounded-lg text-xs text-gray-300">{skill}</span>
+                </div>
+                <span className="badge badge-success">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live
+                </span>
+              </div>
+
+              <div className="mt-4 space-y-2.5">
+                {[
+                  { name: 'Priya Sharma', role: 'Full-stack Engineer', score: 94, tone: 'from-blue-500 to-cyan-500', tags: ['React', 'Node', 'AWS'] },
+                  { name: 'Rahul Verma', role: 'Data Scientist', score: 88, tone: 'from-violet-500 to-fuchsia-500', tags: ['Python', 'ML', 'SQL'] },
+                  { name: 'Anita Desai', role: 'Product Designer', score: 83, tone: 'from-amber-500 to-orange-500', tags: ['Figma', 'UX', 'Systems'] },
+                ].map((candidate) => (
+                  <div
+                    key={candidate.name}
+                    className="group flex items-center gap-3 rounded-xl border border-[hsl(var(--border)/0.7)] bg-[hsl(var(--surface)/0.7)] p-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[hsl(var(--primary)/0.3)] hover:shadow-soft"
+                  >
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${candidate.tone} text-xs font-bold text-white`}>
+                      {candidate.name.charAt(0)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-semibold">{candidate.name}</p>
+                      <p className="truncate text-[10px] text-[hsl(var(--muted-foreground))]">{candidate.role}</p>
+                      <div className="mt-1 flex gap-1">
+                        {candidate.tags.map((tag) => (
+                          <span key={tag} className="rounded bg-[hsl(var(--muted))] px-1.5 py-0.5 text-[9px] font-medium text-[hsl(var(--muted-foreground))]">
+                            {tag}
+                          </span>
                         ))}
                       </div>
                     </div>
-                  ))}
-                </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-bold text-[hsl(var(--primary))]">{candidate.score}%</p>
+                      <p className="text-[9px] uppercase tracking-wide text-[hsl(var(--muted-foreground))]">match</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-              
-              {/* Floating Elements */}
-              <div className="absolute -top-4 -right-4 w-20 h-20 bg-gradient-to-br from-emerald-500 to-cyan-500 rounded-2xl flex items-center justify-center shadow-xl animate-bounce-slow">
-                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {[
+                  { label: 'Shortlisted', value: '18' },
+                  { label: 'Interviews', value: '07' },
+                  { label: 'Offers', value: '03' },
+                ].map((stat) => (
+                  <div key={stat.label} className="rounded-xl border border-[hsl(var(--border)/0.7)] bg-[hsl(var(--muted)/0.4)] px-2.5 py-2">
+                    <p className="font-heading text-lg font-bold">{stat.value}</p>
+                    <p className="text-[9px] uppercase tracking-wide text-[hsl(var(--muted-foreground))]">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Floating badge */}
+            <div className="absolute -bottom-5 -left-3 flex items-center gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--surface)/0.95)] px-3 py-2 shadow-lg backdrop-blur sm:-left-6">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                <Icon name="check-circle" size={17} />
+              </span>
+              <div>
+                <p className="text-[11px] font-bold">Offer accepted</p>
+                <p className="text-[9px] text-[hsl(var(--muted-foreground))]">2 days faster</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="py-20 px-4 sm:px-6 lg:px-8 bg-slate-900/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Powerful Features for{' '}
-              <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
-                Modern Recruitment
-              </span>
+      {/* ================= ROLES ================= */}
+      <section id="roles" className="relative px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[hsl(var(--primary))]">Built for everyone</p>
+            <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+              One platform, <span className="text-gradient">three perspectives</span>
             </h2>
-            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-              Everything you need to find, evaluate, and hire the best candidates efficiently.
+            <p className="mt-3 text-sm text-[hsl(var(--muted-foreground))] sm:text-base">
+              Each portal is purpose-built — and they all stay perfectly in sync.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[
-              {
-                icon: (
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                  </svg>
-                ),
-                title: 'AI-Powered Matching',
-                description: 'Our intelligent algorithms analyze skills, experience, and cultural fit to find the perfect candidate matches.',
-                gradient: 'from-emerald-500 to-cyan-500',
-              },
-              {
-                icon: (
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                ),
-                title: 'Candidate Management',
-                description: 'Track all candidates through the hiring pipeline with status updates, notes, and collaborative evaluations.',
-                gradient: 'from-purple-500 to-pink-500',
-              },
-              {
-                icon: (
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                ),
-                title: 'CV Builder',
-                description: 'Built-in CV builder helps candidates create professional resumes optimized for AI matching.',
-                gradient: 'from-blue-500 to-teal-500',
-              },
-              {
-                icon: (
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                ),
-                title: 'Interview Scheduling',
-                description: 'Automated scheduling with calendar integration, reminders, and video interview links.',
-                gradient: 'from-orange-500 to-red-500',
-              },
-              {
-                icon: (
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                  </svg>
-                ),
-                title: 'Analytics Dashboard',
-                description: 'Real-time insights on hiring metrics, time-to-fill, and recruitment pipeline health.',
-                gradient: 'from-indigo-500 to-purple-500',
-              },
-              {
-                icon: (
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                  </svg>
-                ),
-                title: 'Secure & Compliant',
-                description: 'Enterprise-grade security with NDA workflows and data protection compliance built-in.',
-                gradient: 'from-emerald-500 to-teal-500',
-              },
-            ].map((feature, i) => (
-              <div key={i} className="group bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 hover:border-slate-600 transition-all hover:transform hover:-translate-y-1">
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center text-white mb-4 group-hover:scale-110 transition-transform`}>
-                  {feature.icon}
-                </div>
-                <h3 className="text-xl font-semibold text-white mb-2">{feature.title}</h3>
-                <p className="text-gray-400">{feature.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section id="how-it-works" className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              How{' '}
-              <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
-                Sampada
-              </span>{' '}
-              Works
-            </h2>
-            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-              Four simple steps to transform your hiring process
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[
-              {
-                step: '01',
-                title: 'Create Job Posting',
-                description: 'Define your job requirements with our intuitive job creation wizard.',
-                icon: '📝',
-              },
-              {
-                step: '02',
-                title: 'AI Analyzes Candidates',
-                description: 'Our AI evaluates candidate profiles against your requirements.',
-                icon: '🤖',
-              },
-              {
-                step: '03',
-                title: 'Review Matches',
-                description: 'Get ranked candidate recommendations with match scores and insights.',
-                icon: '📊',
-              },
-              {
-                step: '04',
-                title: 'Hire with Confidence',
-                description: 'Schedule interviews, collect feedback, and make data-driven offers.',
-                icon: '✅',
-              },
-            ].map((item, i) => (
-              <div key={i} className="relative">
-                {i < 3 && (
-                  <div className="hidden lg:block absolute top-12 left-full w-full h-0.5 bg-gradient-to-r from-emerald-500/50 to-transparent" />
-                )}
-                <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 text-center">
-                  <div className="text-4xl mb-4">{item.icon}</div>
-                  <div className="text-emerald-400 font-bold text-sm mb-2">STEP {item.step}</div>
-                  <h3 className="text-lg font-semibold text-white mb-2">{item.title}</h3>
-                  <p className="text-gray-400 text-sm">{item.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Use Cases Section */}
-      <section id="use-cases" className="py-20 px-4 sm:px-6 lg:px-8 bg-slate-900/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Built for{' '}
-              <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
-                Everyone
-              </span>
-            </h2>
-            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-              Whether you're hiring, looking for a job, or managing recruitment teams
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                role: 'Candidates',
-                title: 'Find Your Dream Job',
-                description: 'Create your profile, build your CV, and get matched with opportunities that fit your skills and career goals.',
-                features: ['AI-optimized profile matching', 'Professional CV builder', 'Interview scheduling', 'Application tracking'],
-                cta: 'Join as Candidate',
-                link: '/auth?mode=signup&role=candidate',
-                gradient: 'from-blue-500 to-cyan-500',
-              },
-              {
-                role: 'Recruiters',
-                title: 'Streamline Hiring',
-                description: 'Post jobs, screen candidates with AI assistance, and manage the entire hiring pipeline efficiently.',
-                features: ['Job posting wizard', 'AI-powered screening', 'Candidate pipeline management', 'Interview coordination'],
-                cta: 'Join as Recruiter',
-                link: '/auth?mode=signup&role=recruiter',
-                gradient: 'from-emerald-500 to-teal-500',
-              },
-              {
-                role: 'Clients',
-                title: 'Scale Your Team',
-                description: 'Partner with recruiters, post jobs, and track your hiring progress with detailed analytics.',
-                features: ['Multi-recruiter support', 'Real-time dashboards', 'Detailed reports', 'Sub-client management'],
-                cta: 'Join as Client',
-                link: '/auth?mode=signup&role=client',
-                gradient: 'from-purple-500 to-pink-500',
-              },
-            ].map((useCase, i) => (
-              <div key={i} className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50 hover:border-slate-600 transition-all">
-                <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium bg-gradient-to-r ${useCase.gradient} text-white mb-4`}>
-                  {useCase.role}
-                </div>
-                <h3 className="text-2xl font-bold text-white mb-4">{useCase.title}</h3>
-                <p className="text-gray-400 mb-6">{useCase.description}</p>
-                <ul className="space-y-3 mb-6">
-                  {useCase.features.map((feature, j) => (
-                    <li key={j} className="flex items-center gap-2 text-gray-300">
-                      <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      {feature}
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {roles.map((role) => (
+              <div
+                key={role.id}
+                className="group relative overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card)/0.9)] p-6 shadow-sm transition-all duration-500 hover:-translate-y-1.5 hover:border-[hsl(var(--primary)/0.3)] hover:shadow-lg"
+              >
+                <div className={`absolute -right-16 -top-16 h-40 w-40 rounded-full bg-gradient-to-br ${role.tone} opacity-15 blur-2xl transition-opacity duration-500 group-hover:opacity-30`} />
+                <span className={`relative grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br ${role.tone} text-white shadow-md transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3`}>
+                  <Icon name={role.icon} size={22} />
+                </span>
+                <h3 className="mt-4 font-heading text-xl font-bold">{role.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--muted-foreground))]">{role.copy}</p>
+                <ul className="mt-4 space-y-2">
+                  {role.bullets.map((bullet) => (
+                    <li key={bullet} className="flex items-center gap-2 text-[13px] text-[hsl(var(--foreground)/0.85)]">
+                      <Icon name="check" size={14} className="text-[hsl(var(--primary))]" strokeWidth={2.6} />
+                      {bullet}
                     </li>
                   ))}
                 </ul>
                 <Link
-                  to={useCase.link}
-                  className={`block text-center px-6 py-3 rounded-xl font-medium bg-gradient-to-r ${useCase.gradient} text-white hover:opacity-90 transition-opacity`}
+                  to={`/auth?mode=signup&role=${role.id}`}
+                  className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[hsl(var(--primary))] transition-all hover:gap-2.5"
                 >
-                  {useCase.cta}
+                  Join as {role.title.toLowerCase()}
+                  <Icon name="arrow-right" size={14} />
                 </Link>
               </div>
             ))}
@@ -401,100 +362,190 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="relative bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 rounded-3xl p-12 border border-emerald-500/20 text-center overflow-hidden">
-            {/* Background decoration */}
-            <div className="absolute inset-0 overflow-hidden">
-              <div className="absolute -top-40 -right-40 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl" />
-              <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl" />
-            </div>
-            
-            <div className="relative">
-              <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-                Ready to Transform Your Hiring?
-              </h2>
-              <p className="text-gray-400 text-lg mb-8 max-w-2xl mx-auto">
-                Join thousands of companies using Sampada to find the best talent faster.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link
-                  to="/auth?mode=signup"
-                  className="px-8 py-4 text-lg font-semibold bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-2xl hover:from-emerald-600 hover:to-cyan-600 transition-all shadow-xl shadow-emerald-500/25"
-                >
-                  Get Started Free
-                </Link>
-                <Link
-                  to="/auth?mode=login"
-                  className="px-8 py-4 text-lg font-semibold bg-slate-800 text-white rounded-2xl border border-slate-700 hover:bg-slate-700 transition-all"
-                >
-                  Sign In
-                </Link>
+      {/* ================= FEATURES ================= */}
+      <section id="platform" className="relative border-y border-[hsl(var(--border)/0.7)] bg-[hsl(var(--surface)/0.5)] px-4 py-16 backdrop-blur-sm sm:px-6 lg:px-8 lg:py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[hsl(var(--primary))]">The platform</p>
+            <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+              Everything you need to <span className="text-gradient">hire well</span>
+            </h2>
+            <p className="mt-3 text-sm text-[hsl(var(--muted-foreground))] sm:text-base">
+              Thoughtful tooling for sourcing, screening, compliance and collaboration.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((feature) => (
+              <div
+                key={feature.title}
+                className={`group relative overflow-hidden rounded-2xl border border-[hsl(var(--border))] bg-gradient-to-br p-5 transition-all duration-400 hover:-translate-y-1 hover:shadow-soft ${feature.tone}`}
+              >
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-[hsl(var(--surface)/0.8)] shadow-sm transition-transform duration-400 group-hover:scale-110 group-hover:rotate-3">
+                  <Icon name={feature.icon} size={20} />
+                </span>
+                <h3 className="mt-4 font-heading text-base font-bold text-[hsl(var(--foreground))]">{feature.title}</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[hsl(var(--muted-foreground))]">{feature.copy}</p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= HOW IT WORKS ================= */}
+      <section id="how-it-works" className="relative px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[hsl(var(--primary))]">How it works</p>
+            <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+              From post to offer in <span className="text-gradient">four steps</span>
+            </h2>
+          </div>
+
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((step, index) => (
+              <div key={step.title} className="relative">
+                {index < steps.length - 1 && (
+                  <span className="absolute left-full top-9 hidden h-px w-full bg-gradient-to-r from-[hsl(var(--primary)/0.4)] to-transparent lg:block" aria-hidden="true" />
+                )}
+                <div className="group h-full rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card)/0.85)] p-5 transition-all duration-400 hover:-translate-y-1 hover:border-[hsl(var(--primary)/0.3)] hover:shadow-soft">
+                  <div className="flex items-center justify-between">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-[hsl(var(--primary))] transition-transform duration-400 group-hover:scale-110">
+                      <Icon name={step.icon} size={18} />
+                    </span>
+                    <span className="font-heading text-2xl font-bold text-[hsl(var(--border))]">0{index + 1}</span>
+                  </div>
+                  <h3 className="mt-3 text-sm font-bold">{step.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[hsl(var(--muted-foreground))]">{step.copy}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= WHY / STATS ================= */}
+      <section id="why" className="relative px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
+        <div className="mx-auto max-w-7xl overflow-hidden rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card)/0.9)] shadow-sm">
+          <div className="grid lg:grid-cols-[1.1fr_1fr]">
+            <div className="relative p-7 sm:p-10">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[hsl(var(--primary))]">Why Sampada</p>
+              <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight">
+                Less busywork.
+                <br />
+                <span className="text-gradient">Better hiring decisions.</span>
+              </h2>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-[hsl(var(--muted-foreground))]">
+                Sampada removes the friction between the people who hire and the people who want to be hired — with
+                transparent signals at every step.
+              </p>
+
+              <div className="mt-7 grid grid-cols-3 gap-3">
+                {[
+                  { value: '10K+', label: 'Talent profiles' },
+                  { value: '95%', label: 'Match accuracy' },
+                  { value: '50%', label: 'Time saved' },
+                ].map((stat) => (
+                  <div key={stat.label} className="rounded-xl border border-[hsl(var(--border)/0.8)] bg-[hsl(var(--muted)/0.35)] p-3">
+                    <p className="font-heading text-2xl font-bold text-gradient">{stat.value}</p>
+                    <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-[hsl(var(--muted-foreground))]">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="relative grid grid-cols-2 gap-3 border-t border-[hsl(var(--border))] p-6 sm:p-8 lg:border-l lg:border-t-0">
+              {[
+                { icon: 'shield' as IconName, title: 'Secure by design', copy: 'Tenant-scoped access and audit trails.' },
+                { icon: 'zap' as IconName, title: 'Fast by default', copy: 'AI screening in seconds, not days.' },
+                { icon: 'handshake' as IconName, title: 'Shared truth', copy: 'Clients and recruiters in one place.' },
+                { icon: 'heart' as IconName, title: 'Human-centred', copy: 'Candidates treated with respect.' },
+              ].map((item) => (
+                <div key={item.title} className="rounded-2xl border border-[hsl(var(--border)/0.7)] bg-[hsl(var(--surface)/0.6)] p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-[hsl(var(--primary)/0.12)] text-[hsl(var(--primary))]">
+                    <Icon name={item.icon} size={17} />
+                  </span>
+                  <h3 className="mt-3 text-[13px] font-bold">{item.title}</h3>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[hsl(var(--muted-foreground))]">{item.copy}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="py-12 px-4 sm:px-6 lg:px-8 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-purple-500 to-pink-500 p-0.5">
-                  <div className="w-full h-full rounded-xl bg-slate-900 flex items-center justify-center">
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                  </div>
-                </div>
-                <span className="text-xl font-bold text-white">Sampada</span>
-              </div>
-              <p className="text-gray-400 text-sm">
-                AI-powered HR recruitment platform for modern teams.
-              </p>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-semibold mb-4">Product</h4>
-              <ul className="space-y-2">
-                <li><a href="#features" className="text-gray-400 hover:text-white text-sm">Features</a></li>
-                <li><a href="#pricing" className="text-gray-400 hover:text-white text-sm">Pricing</a></li>
-                <li><a href="#" className="text-gray-400 hover:text-white text-sm">API</a></li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-semibold mb-4">Company</h4>
-              <ul className="space-y-2">
-                <li><a href="#" className="text-gray-400 hover:text-white text-sm">About</a></li>
-                <li><a href="#" className="text-gray-400 hover:text-white text-sm">Blog</a></li>
-                <li><a href="#" className="text-gray-400 hover:text-white text-sm">Careers</a></li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-semibold mb-4">Legal</h4>
-              <ul className="space-y-2">
-                <li><a href="#" className="text-gray-400 hover:text-white text-sm">Privacy</a></li>
-                <li><a href="#" className="text-gray-400 hover:text-white text-sm">Terms</a></li>
-                <li><a href="#" className="text-gray-400 hover:text-white text-sm">NDA Policy</a></li>
-              </ul>
+      {/* ================= CTA ================= */}
+      <section className="relative px-4 pb-20 sm:px-6 lg:px-8">
+        <div className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-[hsl(var(--primary)/0.25)] bg-brand-soft p-8 text-center sm:p-12">
+          <div className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-[hsl(var(--primary)/0.2)] blur-3xl" aria-hidden="true" />
+          <div className="pointer-events-none absolute -bottom-20 -right-20 h-56 w-56 rounded-full bg-[hsl(var(--secondary)/0.2)] blur-3xl" aria-hidden="true" />
+          <div className="relative">
+            <span className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-brand-gradient text-white shadow-lg">
+              <Icon name="rocket" size={22} />
+            </span>
+            <h2 className="mt-5 font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+              Ready to transform your hiring?
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg text-sm text-[hsl(var(--muted-foreground))] sm:text-base">
+              Join the teams and candidates already hiring smarter with Sampada.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link to="/auth?mode=signup" className="btn-primary !h-12 !px-6">
+                Create your account
+                <Icon name="arrow-right" size={16} />
+              </Link>
+              <Link to="/auth?mode=login" className="btn-outline !h-12 !px-6">
+                Sign in
+              </Link>
             </div>
           </div>
-          
-          <div className="pt-8 border-t border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-gray-500 text-sm">
-              © 2024 Sampada by BHIV. All rights reserved.
-            </p>
-            <div className="flex items-center gap-4">
-              <Link to="/auth?mode=login" className="text-gray-400 hover:text-white text-sm">Sign In</Link>
-              <Link to="/auth?mode=signup" className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
-                Get Started
-              </Link>
+        </div>
+      </section>
+
+      {/* ================= FOOTER ================= */}
+      <footer className="border-t border-[hsl(var(--border))] px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-8 md:grid-cols-4">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <BrandMark size={34} />
+                <span className="font-heading text-lg font-bold tracking-tight">Sampada</span>
+              </div>
+              <p className="mt-3 max-w-xs text-xs leading-relaxed text-[hsl(var(--muted-foreground))]">
+                AI-assisted HR, talent and hiring — one shared workspace for recruiters, clients and candidates.
+              </p>
+            </div>
+            {[
+              { title: 'Product', links: [['Platform', '#platform'], ['How it works', '#how-it-works'], ['For everyone', '#roles']] },
+              { title: 'Portals', links: [['Candidate sign in', '/auth?mode=login'], ['Recruiter sign in', '/auth?mode=login'], ['Client sign in', '/auth?mode=login']] },
+              { title: 'Company', links: [['Why Sampada', '#why'], ['Contact', '#'], ['Privacy', '#']] },
+            ].map((group) => (
+              <div key={group.title}>
+                <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[hsl(var(--foreground))]">{group.title}</h4>
+                <ul className="mt-3 space-y-2">
+                  {group.links.map(([label, href]) => (
+                    <li key={label}>
+                      {href.startsWith('#') ? (
+                        <a href={href} className="text-xs text-[hsl(var(--muted-foreground))] transition-colors hover:text-[hsl(var(--primary))]">
+                          {label}
+                        </a>
+                      ) : (
+                        <Link to={href} className="text-xs text-[hsl(var(--muted-foreground))] transition-colors hover:text-[hsl(var(--primary))]">
+                          {label}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[hsl(var(--border))] pt-6 sm:flex-row">
+            <p className="text-[11px] text-[hsl(var(--muted-foreground))]">© {new Date().getFullYear()} Sampada by BHIV. All rights reserved.</p>
+            <div className="flex items-center gap-4 text-[11px] font-semibold text-[hsl(var(--muted-foreground))]">
+              <Link to="/auth?mode=login" className="hover:text-[hsl(var(--primary))]">Sign in</Link>
+              <Link to="/auth?mode=signup" className="hover:text-[hsl(var(--primary))]">Get started</Link>
             </div>
           </div>
         </div>

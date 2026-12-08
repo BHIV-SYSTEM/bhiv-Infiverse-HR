@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
+import { AuroraBackground, BrandMark, Icon, PageHero, StatTile, ThemeMenu } from '../../components/ui'
 import {
   fetchAdminTenants,
   fetchAdminClients,
@@ -261,30 +262,36 @@ export default function AdminTenantsPage() {
     navigate('/admin/login', { replace: true })
   }
 
-  const inputCls =
-    'w-full px-3 py-2.5 bg-slate-900/70 border border-slate-700 rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all'
+  const inputCls = 'input-field !py-2.5 !text-sm'
+
+  const statusPill = (status: string) =>
+    `text-[10px] px-2 py-0.5 rounded-full font-semibold uppercase tracking-wide ${
+      status === 'active'
+        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+        : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+    }`
 
   const renderClientAccounts = (node: TenantNode) => {
     if (!node.client_accounts?.length && !node.client_ids.length) {
-      return <p className="text-xs text-gray-500">No Client-Portal account linked</p>
+      return <p className="text-xs text-[hsl(var(--muted-foreground))]">No Client-Portal account linked</p>
     }
     const accounts: TenantClientAccount[] = node.client_accounts?.length
       ? node.client_accounts
       : node.client_ids.map((id) => ({ client_id: id }))
     return (
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {accounts.map((acc) => (
           <div
             key={acc.client_id}
-            className="flex items-center justify-between gap-2 text-xs bg-slate-900/50 border border-slate-700/50 rounded-lg px-3 py-2"
+            className="flex items-center justify-between gap-2 rounded-lg border border-[hsl(var(--border)/0.7)] bg-[hsl(var(--muted)/0.4)] px-3 py-2 text-xs"
           >
             <div className="min-w-0">
-              <p className="text-gray-300 font-medium truncate">
+              <p className="truncate font-medium text-[hsl(var(--foreground))]">
                 {acc.company_name || acc.client_id}
               </p>
-              <p className="text-gray-500 truncate">{acc.email || `id: ${acc.client_id}`}</p>
+              <p className="truncate text-[hsl(var(--muted-foreground))]">{acc.email || `id: ${acc.client_id}`}</p>
             </div>
-            <span className="text-gray-500 font-mono shrink-0">{acc.client_id}</span>
+            <span className="shrink-0 font-mono text-[hsl(var(--muted-foreground))]">{acc.client_id}</span>
           </div>
         ))}
       </div>
@@ -294,36 +301,28 @@ export default function AdminTenantsPage() {
   const renderAccount = (node: TenantNode) => (
     <div
       key={node.tenant_id}
-      className="flex items-start gap-3 bg-slate-900/40 border border-slate-700/60 rounded-xl px-4 py-3"
+      className="flex items-start gap-3 rounded-xl border border-[hsl(var(--border)/0.8)] bg-[hsl(var(--surface)/0.55)] px-4 py-3 transition-colors hover:border-[hsl(var(--primary)/0.25)]"
     >
       <span
-        className={`mt-1 w-2 h-2 rounded-full shrink-0 ${
-          node.status === 'active' ? 'bg-emerald-400' : 'bg-amber-400'
+        className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+          node.status === 'active' ? 'bg-emerald-500' : 'bg-amber-500'
         }`}
       />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-semibold text-white text-sm truncate">{node.name}</p>
-          <span className="text-[10px] uppercase tracking-wide bg-slate-700/70 text-gray-300 px-2 py-0.5 rounded-full">
+          <p className="truncate text-sm font-semibold text-[hsl(var(--foreground))]">{node.name}</p>
+          <span className="rounded-full bg-[hsl(var(--muted))] px-2 py-0.5 text-[10px] uppercase tracking-wide text-[hsl(var(--muted-foreground))]">
             {node.level}
           </span>
-          <span
-            className={`text-[10px] px-2 py-0.5 rounded-full ${
-              node.status === 'active'
-                ? 'bg-emerald-500/15 text-emerald-400'
-                : 'bg-amber-500/15 text-amber-400'
-            }`}
-          >
-            {node.status}
-          </span>
-          <span className="text-[11px] text-gray-500 font-mono">{node.tenant_id}</span>
+          <span className={statusPill(node.status)}>{node.status}</span>
+          <span className="font-mono text-[11px] text-[hsl(var(--muted-foreground))]">{node.tenant_id}</span>
         </div>
         <div className="mt-2">{renderClientAccounts(node)}</div>
       </div>
-      <div className="flex flex-col gap-1.5 shrink-0">
+      <div className="flex shrink-0 flex-col gap-1.5">
         <button
           onClick={() => handleToggleStatus(node)}
-          className="text-[11px] px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-gray-300 border border-slate-700 transition-colors"
+          className="rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--surface))] px-2.5 py-1 text-[11px] font-medium text-[hsl(var(--foreground))] transition-colors hover:bg-[hsl(var(--muted))]"
         >
           {node.status === 'active' ? 'Suspend' : 'Activate'}
         </button>
@@ -334,7 +333,7 @@ export default function AdminTenantsPage() {
             setLinkPicked(false)
             setAddUnder(null)
           }}
-          className="text-[11px] px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-gray-300 border border-slate-700 transition-colors"
+          className="rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--surface))] px-2.5 py-1 text-[11px] font-medium text-[hsl(var(--foreground))] transition-colors hover:bg-[hsl(var(--muted))]"
         >
           Link CP account
         </button>
@@ -343,35 +342,24 @@ export default function AdminTenantsPage() {
   )
 
   const renderKeyAccount = (node: TenantNode) => (
-    <div
-      key={node.tenant_id}
-      className="bg-slate-800/50 border border-slate-700 rounded-2xl p-5"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div key={node.tenant_id} className="card">
+      <div className="relative z-[1] flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-bold text-white truncate">{node.name}</h3>
-            <span className="text-[10px] uppercase tracking-wide bg-blue-500/15 text-blue-300 px-2 py-0.5 rounded-full">
+            <h3 className="truncate font-heading text-lg font-bold text-[hsl(var(--foreground))]">{node.name}</h3>
+            <span className="rounded-full bg-[hsl(var(--primary)/0.15)] px-2 py-0.5 text-[10px] uppercase tracking-wide text-[hsl(var(--primary))]">
               key account
             </span>
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded-full ${
-                node.status === 'active'
-                  ? 'bg-emerald-500/15 text-emerald-400'
-                  : 'bg-amber-500/15 text-amber-400'
-              }`}
-            >
-              {node.status}
-            </span>
-            <span className="text-xs text-gray-500 font-mono">{node.tenant_id}</span>
+            <span className={statusPill(node.status)}>{node.status}</span>
+            <span className="font-mono text-xs text-[hsl(var(--muted-foreground))]">{node.tenant_id}</span>
           </div>
-          <p className="text-xs text-gray-500 mt-1 font-mono">{node.path}</p>
+          <p className="mt-1 font-mono text-xs text-[hsl(var(--muted-foreground))]">{node.path}</p>
           <div className="mt-3 max-w-xl">{renderClientAccounts(node)}</div>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex shrink-0 flex-wrap gap-2">
           <button
             onClick={() => handleToggleStatus(node)}
-            className="text-xs px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-gray-300 border border-slate-700 transition-colors"
+            className="rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--surface))] px-3 py-1.5 text-xs font-medium text-[hsl(var(--foreground))] transition-colors hover:bg-[hsl(var(--muted))]"
           >
             {node.status === 'active' ? 'Suspend' : 'Activate'}
           </button>
@@ -382,7 +370,7 @@ export default function AdminTenantsPage() {
               setLinkPicked(false)
               setAddUnder(null)
             }}
-            className="text-xs px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-gray-300 border border-slate-700 transition-colors"
+            className="rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--surface))] px-3 py-1.5 text-xs font-medium text-[hsl(var(--foreground))] transition-colors hover:bg-[hsl(var(--muted))]"
           >
             Link CP account
           </button>
@@ -391,42 +379,43 @@ export default function AdminTenantsPage() {
               setAddUnder(addUnder === node.tenant_id ? null : node.tenant_id)
               setLinkFor(null)
             }}
-            className="text-xs px-3 py-1.5 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 text-white hover:opacity-90 transition-opacity"
+            className="btn-primary !h-auto !px-3 !py-1.5 !text-xs"
           >
-            + Add client
+            <Icon name="plus" size={13} />
+            Add client
           </button>
           <button
             onClick={() => handleOpenInvites(node.tenant_id)}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
               inviteFor === node.tenant_id
-                ? 'bg-emerald-600/25 border-emerald-500/60 text-emerald-200'
-                : 'bg-slate-900 hover:bg-slate-700 text-emerald-300 border-emerald-600/40'
+                ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
             }`}
           >
+            <Icon name="link" size={13} />
             Share link
           </button>
         </div>
       </div>
 
       {inviteFor === node.tenant_id && (
-        <div className="mt-4 bg-slate-900/60 border border-emerald-500/30 rounded-xl p-4">
-          <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="relative z-[1] mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-emerald-300">
+              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 Share invite link — single use, valid 7 days
               </p>
-              <p className="text-[11px] text-gray-500">
-                The recipient creates their own company account through this link; no credentials
-                are handled here.
+              <p className="text-[11px] text-[hsl(var(--muted-foreground))]">
+                The recipient creates their own company account through this link; no credentials are handled here.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setInviteFor(null)}
-              className="text-gray-400 hover:text-white text-sm"
+              className="grid h-7 w-7 place-items-center rounded-md text-[hsl(var(--muted-foreground))] transition-colors hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
               aria-label="Close invite links"
             >
-              ✕
+              <Icon name="x" size={15} />
             </button>
           </div>
 
@@ -434,57 +423,56 @@ export default function AdminTenantsPage() {
             type="button"
             onClick={() => handleCreateInvite(node.tenant_id)}
             disabled={creatingInvite}
-            className="mb-3 px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-medium hover:opacity-90 transition-opacity disabled:opacity-60"
+            className="mb-3 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {creatingInvite ? 'Creating…' : '+ New invite link'}
+            <Icon name="plus" size={13} />
+            {creatingInvite ? 'Creating…' : 'New invite link'}
           </button>
 
           {(inviteList[node.tenant_id] || []).length === 0 ? (
-            <p className="text-xs text-gray-500">No invite links yet.</p>
+            <p className="text-xs text-[hsl(var(--muted-foreground))]">No invite links yet.</p>
           ) : (
             <div className="space-y-2">
               {(inviteList[node.tenant_id] || []).map((invite) => {
                 const badge =
                   invite.status === 'active'
-                    ? 'bg-emerald-500/15 text-emerald-400'
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                     : invite.status === 'expired'
-                      ? 'bg-amber-500/15 text-amber-400'
+                      ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                       : invite.status === 'revoked'
-                        ? 'bg-red-500/15 text-red-400'
-                        : 'bg-slate-600/30 text-gray-400'
+                        ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+                        : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'
                 const url = `${window.location.origin}${invite.invite_path}`
                 return (
                   <div
                     key={invite.token}
-                    className="flex items-center justify-between gap-2 bg-slate-800/60 border border-slate-700/70 rounded-lg px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-[hsl(var(--border)/0.7)] bg-[hsl(var(--surface)/0.6)] px-3 py-2"
                   >
                     <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => copyToClipboard(url)}
                         title="Copy invite link"
-                        className="block max-w-full truncate font-mono text-[11px] text-emerald-300 hover:text-emerald-200 hover:underline"
+                        className="block max-w-full truncate font-mono text-[11px] text-emerald-600 hover:underline dark:text-emerald-300"
                       >
                         {url}
                       </button>
-                      <p className="text-[10px] text-gray-500 mt-0.5">
+                      <p className="mt-0.5 text-[10px] text-[hsl(var(--muted-foreground))]">
                         {invite.expires_at
                           ? `expires ${new Date(invite.expires_at).toLocaleString()}`
                           : 'no expiry'}
                         {invite.used_at ? ' · redeemed' : ''}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wide ${badge}`}
-                      >
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide ${badge}`}>
                         {invite.status}
                       </span>
                       {invite.status === 'active' && (
                         <button
                           type="button"
                           onClick={() => handleRevokeInvite(node.tenant_id, invite.token)}
-                          className="text-[11px] px-2 py-1 rounded-md bg-red-500/10 hover:bg-red-500/30 text-red-300 border border-red-500/40 transition-colors"
+                          className="rounded-md border border-red-500/40 bg-red-500/10 px-2 py-1 text-[11px] font-medium text-red-600 transition-colors hover:bg-red-500/20 dark:text-red-300"
                         >
                           Revoke
                         </button>
@@ -498,92 +486,92 @@ export default function AdminTenantsPage() {
         </div>
       )}
 
-      {linkFor === node.tenant_id && (() => {
-        const q = linkClientId.trim().toLowerCase()
-        const pickerAccounts = clients.filter(
-          (c) =>
-            !c.linked_tenant_id &&
-            (!q ||
-              `${c.client_id} ${c.company_name} ${c.email}`.toLowerCase().includes(q))
-        )
-        const showPicker = linkFocused && !linkPicked
-        return (
-          <form
-            onSubmit={(e) => handleLinkClient(e, node.tenant_id)}
-            className="mt-4 flex flex-col sm:flex-row gap-2 bg-slate-900/60 border border-slate-700 rounded-xl p-3 relative"
-          >
-            <div className="relative flex-1">
-              <input
-                value={linkClientId}
-                onChange={(e) => {
-                  setLinkClientId(e.target.value)
-                  setLinkPicked(false)
-                }}
-                onFocus={() => setLinkFocused(true)}
-                onBlur={() => setLinkFocused(false)}
-                placeholder="Search CP accounts, or type an existing client_id *"
-                className={inputCls}
-                required
-              />
-              {linkPicked && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 pointer-events-none">
-                  selected
-                </span>
-              )}
-              {showPicker && (
-                <div className="absolute z-20 left-0 right-0 mt-1 max-h-60 overflow-auto bg-slate-900 border border-slate-700 rounded-lg shadow-2xl">
-                  {pickerAccounts.length === 0 ? (
-                    <p className="px-3 py-2.5 text-xs text-gray-500">
-                      {clients.filter((c) => !c.linked_tenant_id).length === 0
-                        ? 'All CP accounts are already linked.'
-                        : 'No unlinked account matches — keep typing to enter a client_id manually.'}
-                    </p>
-                  ) : (
-                    pickerAccounts.map((acc) => (
-                      <button
-                        key={acc.client_id}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setLinkClientId(acc.client_id)
-                          setLinkPicked(true)
-                        }}
-                        className="w-full text-left px-3 py-2 hover:bg-slate-800 transition-colors border-b border-slate-800/60 last:border-b-0"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium text-gray-200 truncate">
-                              {acc.company_name || acc.client_id}
-                            </p>
-                            <p className="text-[11px] text-gray-500 truncate">
-                              {acc.email || 'no email'}
-                            </p>
-                          </div>
-                          <span className="text-[11px] font-mono text-blue-300 shrink-0">
-                            {acc.client_id}
-                          </span>
-                        </div>
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium disabled:opacity-60 shrink-0"
+      {linkFor === node.tenant_id &&
+        (() => {
+          const q = linkClientId.trim().toLowerCase()
+          const pickerAccounts = clients.filter(
+            (c) =>
+              !c.linked_tenant_id &&
+              (!q || `${c.client_id} ${c.company_name} ${c.email}`.toLowerCase().includes(q))
+          )
+          const showPicker = linkFocused && !linkPicked
+          return (
+            <form
+              onSubmit={(e) => handleLinkClient(e, node.tenant_id)}
+              className="relative z-[1] mt-4 flex flex-col gap-2 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--surface)/0.6)] p-3 sm:flex-row"
             >
-              Link
-            </button>
-          </form>
-        )
-      })()}
+              <div className="relative flex-1">
+                <input
+                  value={linkClientId}
+                  onChange={(e) => {
+                    setLinkClientId(e.target.value)
+                    setLinkPicked(false)
+                  }}
+                  onFocus={() => setLinkFocused(true)}
+                  onBlur={() => setLinkFocused(false)}
+                  placeholder="Search CP accounts, or type an existing client_id *"
+                  className={inputCls}
+                  required
+                />
+                {linkPicked && (
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-[hsl(var(--primary)/0.15)] px-2 py-0.5 text-[10px] text-[hsl(var(--primary))]">
+                    selected
+                  </span>
+                )}
+                {showPicker && (
+                  <div className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-auto rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--popover))] shadow-lg">
+                    {pickerAccounts.length === 0 ? (
+                      <p className="px-3 py-2.5 text-xs text-[hsl(var(--muted-foreground))]">
+                        {clients.filter((c) => !c.linked_tenant_id).length === 0
+                          ? 'All CP accounts are already linked.'
+                          : 'No unlinked account matches — keep typing to enter a client_id manually.'}
+                      </p>
+                    ) : (
+                      pickerAccounts.map((acc) => (
+                        <button
+                          key={acc.client_id}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setLinkClientId(acc.client_id)
+                            setLinkPicked(true)
+                          }}
+                          className="w-full border-b border-[hsl(var(--border)/0.6)] px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-[hsl(var(--muted))]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-medium text-[hsl(var(--foreground))]">
+                                {acc.company_name || acc.client_id}
+                              </p>
+                              <p className="truncate text-[11px] text-[hsl(var(--muted-foreground))]">
+                                {acc.email || 'no email'}
+                              </p>
+                            </div>
+                            <span className="shrink-0 font-mono text-[11px] text-[hsl(var(--primary))]">
+                              {acc.client_id}
+                            </span>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary shrink-0 !h-auto !px-4 !py-2.5 !text-sm"
+              >
+                Link
+              </button>
+            </form>
+          )
+        })()}
 
       {addUnder === node.tenant_id && (
         <form
           onSubmit={(e) => handleAddClient(e, node.tenant_id)}
-          className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-900/60 border border-slate-700 rounded-xl p-4"
+          className="relative z-[1] mt-4 grid grid-cols-1 gap-3 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--surface)/0.6)] p-4 sm:grid-cols-2"
         >
           <input
             value={childName}
@@ -612,19 +600,11 @@ export default function AdminTenantsPage() {
             placeholder="Password (auto-generated if empty)"
             className={inputCls}
           />
-          <div className="sm:col-span-2 flex gap-2 justify-end">
-            <button
-              type="button"
-              onClick={() => setAddUnder(null)}
-              className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-gray-300 text-sm border border-slate-700"
-            >
+          <div className="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" onClick={() => setAddUnder(null)} className="btn-outline !h-auto !px-4 !py-2 !text-sm">
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-sm font-medium disabled:opacity-60"
-            >
+            <button type="submit" disabled={submitting} className="btn-primary !h-auto !px-4 !py-2 !text-sm">
               {submitting ? 'Creating…' : 'Create client'}
             </button>
           </div>
@@ -632,8 +612,8 @@ export default function AdminTenantsPage() {
       )}
 
       {node.children && node.children.length > 0 && (
-        <div className="mt-4 space-y-3">
-          <p className="text-xs uppercase tracking-wide text-gray-500">
+        <div className="relative z-[1] mt-4 space-y-3">
+          <p className="text-xs uppercase tracking-wide text-[hsl(var(--muted-foreground))]">
             Clients inside {node.name}'s subset ({node.children.length})
           </p>
           <div className="space-y-3">{node.children.map(renderAccount)}</div>
@@ -643,83 +623,100 @@ export default function AdminTenantsPage() {
   )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-gray-100">
+    <div className="relative min-h-screen text-[hsl(var(--foreground))]">
+      <AuroraBackground variant="admin" intensity={2} iconCount={6} />
       {/* Header */}
-      <header className="border-b border-slate-700/70 bg-slate-900/70 backdrop-blur sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-white">Tenant Hierarchy</h1>
-            <p className="text-xs text-gray-400">
-              platform → key accounts → clients · account isolation enforced per subset
-            </p>
+      <header className="sticky top-0 z-30 border-b border-[hsl(var(--border)/0.75)] bg-[hsl(var(--surface)/0.82)] backdrop-blur-2xl">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <BrandMark size={38} />
+            <div>
+              <h1 className="font-heading text-lg font-bold leading-none tracking-tight text-[hsl(var(--foreground))]">
+                Tenant Hierarchy
+              </h1>
+              <p className="mt-1 text-[11px] text-[hsl(var(--muted-foreground))]">
+                platform → key accounts → clients · account isolation enforced per subset
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => refreshAll()}
-              className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm text-gray-300"
-            >
+          <div className="flex items-center gap-1.5">
+            <ThemeMenu compact />
+            <button onClick={() => refreshAll()} className="btn-outline !h-auto !px-3 !py-2 !text-xs">
+              <Icon name="refresh" size={14} />
               Refresh
             </button>
-            <button
-              onClick={() => navigate('/control')}
-              className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm text-gray-300"
-            >
+            <button onClick={() => navigate('/control')} className="btn-outline !h-auto !px-3 !py-2 !text-xs">
+              <Icon name="sliders" size={14} />
               Control Center
             </button>
             <button
               onClick={handleLogout}
-              className="px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/40 text-sm"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[hsl(var(--destructive)/0.3)] bg-[hsl(var(--destructive)/0.08)] px-3 text-xs font-semibold text-[hsl(var(--destructive))] transition-colors hover:bg-[hsl(var(--destructive))] hover:text-[hsl(var(--destructive-foreground))]"
             >
+              <Icon name="logout" size={14} />
               Logout
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <main className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <PageHero
+          eyebrow="Platform admin"
+          icon="building"
+          title={
+            <>
+              Tenant <span className="text-gradient">hierarchy</span>
+            </>
+          }
+          subtitle="Create key accounts, provision client logins and share secure invite links — all without touching the database."
+          meta={
+            <>
+              <span className="chip">
+                <Icon name="shield" size={12} /> Platform scope
+              </span>
+              <span className="chip">
+                <Icon name="link" size={12} /> Single-use invites
+              </span>
+            </>
+          }
+          actions={
+            <button onClick={() => setShowCreate(true)} className="btn-primary w-full sm:w-auto">
+              <Icon name="plus" size={16} />
+              New key account
+            </button>
+          }
+        />
+
         {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-          {[
-            { label: 'Key accounts', value: data?.counts.key_accounts ?? '—' },
-            { label: 'Clients (accounts)', value: data?.counts.accounts ?? '—' },
-            { label: 'Linked CP logins', value: data?.counts.linked_clients ?? '—' },
-            { label: 'Scope', value: 'Platform' },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="bg-slate-800/60 border border-slate-700 rounded-xl px-4 py-3"
-            >
-              <p className="text-xs text-gray-400">{stat.label}</p>
-              <p className="text-xl font-bold text-white">{stat.value}</p>
-            </div>
-          ))}
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <StatTile label="Key accounts" value={data?.counts.key_accounts ?? '—'} icon="building" tone="primary" hint="Top-level tenants" />
+          <StatTile label="Clients (accounts)" value={data?.counts.accounts ?? '—'} icon="users" tone="info" hint="Sub-accounts" />
+          <StatTile label="Linked CP logins" value={data?.counts.linked_clients ?? '—'} icon="link" tone="success" hint="Portal accounts" />
+          <StatTile label="Scope" value="Platform" icon="shield" tone="accent" hint="Full hierarchy" />
         </div>
 
         {/* Create key account */}
-        <div className="mb-6">
-          {!showCreate ? (
-            <button
-              onClick={() => setShowCreate(true)}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-medium shadow-lg shadow-blue-500/20 hover:opacity-90 transition-opacity"
-            >
-              + New key account
-            </button>
-          ) : (
-            <form
-              onSubmit={handleCreate}
-              className="bg-slate-800/60 border border-slate-700 rounded-2xl p-5 space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-white">New key account</h3>
+        <div className="mt-6">
+          {showCreate && (
+            <form onSubmit={handleCreate} className="card space-y-4">
+              <div className="relative z-[1] flex items-center justify-between">
+                <h3 className="flex items-center gap-2 font-heading text-base font-bold">
+                  <span className="icon-tile-soft h-8 w-8 rounded-lg">
+                    <Icon name="plus" size={15} />
+                  </span>
+                  New key account
+                </h3>
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="text-gray-400 hover:text-white text-sm"
+                  className="grid h-7 w-7 place-items-center rounded-md text-[hsl(var(--muted-foreground))] transition-colors hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
+                  aria-label="Close"
                 >
-                  ✕
+                  <Icon name="x" size={15} />
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="relative z-[1] grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
@@ -734,43 +731,41 @@ export default function AdminTenantsPage() {
                   className={`${inputCls} font-mono`}
                 />
               </div>
-              <div className="flex flex-wrap gap-3 text-sm">
-                <label className="flex items-center gap-2 text-gray-300">
-                  <input
-                    type="radio"
-                    checked={provisionMode === 'none'}
-                    onChange={() => setProvisionMode('none')}
-                  />
-                  No CP login yet
-                </label>
-                <label className="flex items-center gap-2 text-gray-300">
-                  <input
-                    type="radio"
-                    checked={provisionMode === 'link'}
-                    onChange={() => setProvisionMode('link')}
-                  />
-                  Link existing CP account
-                </label>
-                <label className="flex items-center gap-2 text-gray-300">
-                  <input
-                    type="radio"
-                    checked={provisionMode === 'new'}
-                    onChange={() => setProvisionMode('new')}
-                  />
-                  Provision new CP login
-                </label>
+              <div className="relative z-[1] flex flex-wrap gap-3 text-sm">
+                {[
+                  { id: 'none' as const, label: 'No CP login yet' },
+                  { id: 'link' as const, label: 'Link existing CP account' },
+                  { id: 'new' as const, label: 'Provision new CP login' },
+                ].map((option) => (
+                  <label
+                    key={option.id}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] transition-colors ${
+                      provisionMode === option.id
+                        ? 'border-[hsl(var(--primary)/0.45)] bg-[hsl(var(--primary)/0.08)] text-[hsl(var(--primary))]'
+                        : 'border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))] hover:border-[hsl(var(--primary)/0.3)]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      className="accent-[hsl(var(--primary))]"
+                      checked={provisionMode === option.id}
+                      onChange={() => setProvisionMode(option.id)}
+                    />
+                    {option.label}
+                  </label>
+                ))}
               </div>
               {provisionMode === 'link' && (
                 <input
                   value={newClientId}
                   onChange={(e) => setNewClientId(e.target.value)}
                   placeholder="Existing client_id from their shared CP details *"
-                  className={`${inputCls} font-mono`}
+                  className={`${inputCls} relative z-[1] font-mono`}
                   required
                 />
               )}
               {provisionMode === 'new' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="relative z-[1] grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <input
                     type="email"
                     value={newEmail}
@@ -794,19 +789,11 @@ export default function AdminTenantsPage() {
                   />
                 </div>
               )}
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCreate(false)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-gray-300 text-sm"
-                >
+              <div className="relative z-[1] flex justify-end gap-2">
+                <button type="button" onClick={() => setShowCreate(false)} className="btn-outline !h-auto !px-4 !py-2 !text-sm">
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-medium text-sm disabled:opacity-60"
-                >
+                <button type="submit" disabled={submitting} className="btn-primary !h-auto !px-4 !py-2 !text-sm">
                   {submitting ? 'Creating…' : 'Create key account'}
                 </button>
               </div>
@@ -815,47 +802,50 @@ export default function AdminTenantsPage() {
         </div>
 
         {/* Client Accounts discovery panel — every CP login + client_id, no MongoDB needed */}
-        <div className="mb-6 bg-slate-800/60 border border-slate-700 rounded-2xl p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="card mt-6">
+          <div className="relative z-[1] mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-semibold text-white">Client Accounts ({clients.length})</h3>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <h3 className="flex items-center gap-2 font-heading text-base font-bold">
+                <span className="icon-tile-soft h-8 w-8 rounded-lg">
+                  <Icon name="database" size={15} />
+                </span>
+                Client Accounts ({clients.length})
+              </h3>
+              <p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">
                 Every Client-Portal login and its unique client_id — copy to link, no database access
               </p>
             </div>
-            <button
-              onClick={() => loadClients()}
-              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs text-gray-300"
-            >
+            <button onClick={() => loadClients()} className="btn-outline !h-auto !px-3 !py-1.5 !text-xs">
+              <Icon name="refresh" size={13} />
               Refresh
             </button>
           </div>
           {clients.length === 0 ? (
-            <p className="text-xs text-gray-500 py-2">
+            <p className="relative z-[1] py-2 text-xs text-[hsl(var(--muted-foreground))]">
               No Client-Portal accounts yet — use “Provision new CP login” when creating a tenant.
             </p>
           ) : (
-            <div className="space-y-1.5">
+            <div className="relative z-[1] space-y-1.5">
               {clients.map((acc) => (
                 <div
                   key={acc.client_id}
-                  className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/50 border border-slate-700/50 rounded-lg px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[hsl(var(--border)/0.7)] bg-[hsl(var(--muted)/0.4)] px-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-gray-200 font-medium truncate">
+                    <p className="truncate text-sm font-medium text-[hsl(var(--foreground))]">
                       {acc.company_name || acc.client_id}
                     </p>
-                    <p className="text-xs text-gray-500 truncate">
+                    <p className="truncate text-xs text-[hsl(var(--muted-foreground))]">
                       {acc.email || '—'}
                       {acc.status && acc.status !== 'active' ? ` · ${acc.status}` : ''}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex shrink-0 items-center gap-2">
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full ${
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         acc.linked_tenant_id
-                          ? 'bg-emerald-500/15 text-emerald-400'
-                          : 'bg-amber-500/15 text-amber-400'
+                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                       }`}
                       title={
                         acc.linked_tenant_id
@@ -867,18 +857,11 @@ export default function AdminTenantsPage() {
                     </span>
                     <button
                       onClick={() => copyToClipboard(acc.client_id)}
-                      className="flex items-center gap-1.5 text-[11px] font-mono px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 transition-colors"
+                      className="flex items-center gap-1.5 rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--surface))] px-2 py-1 font-mono text-[11px] text-[hsl(var(--primary))] transition-colors hover:bg-[hsl(var(--muted))]"
                       title="Copy client_id"
                     >
                       {acc.client_id}
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                        />
-                      </svg>
+                      <Icon name="copy" size={12} />
                     </button>
                   </div>
                 </div>
@@ -888,20 +871,25 @@ export default function AdminTenantsPage() {
         </div>
 
         {/* Tree */}
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : !data || data.tree.length === 0 ? (
-          <div className="bg-slate-800/40 border border-dashed border-slate-700 rounded-2xl p-10 text-center">
-            <p className="text-gray-400">No tenants yet.</p>
-            <p className="text-sm text-gray-500 mt-1">
-              Create your first key account (e.g. SVA) to start the hierarchy.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-6">{data.tree.map(renderKeyAccount)}</div>
-        )}
+        <div className="mt-6">
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="h-10 w-10 animate-spin rounded-full border-4 border-[hsl(var(--primary))] border-t-transparent" />
+            </div>
+          ) : !data || data.tree.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--surface)/0.5)] p-10 text-center">
+              <span className="empty-state-icon mx-auto">
+                <Icon name="building" size={26} />
+              </span>
+              <p className="mt-3 text-sm font-medium text-[hsl(var(--foreground))]">No tenants yet.</p>
+              <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">
+                Create your first key account (e.g. SVA) to start the hierarchy.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-6">{data.tree.map(renderKeyAccount)}</div>
+          )}
+        </div>
       </main>
     </div>
   )

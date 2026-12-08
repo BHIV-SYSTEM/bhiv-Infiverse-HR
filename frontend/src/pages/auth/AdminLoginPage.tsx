@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
+import { AuroraBackground, BrandMark, Icon, ThemeMenu } from '../../components/ui'
 
 /**
  * Platform admin sign-in — the admin link target (/admin/login).
@@ -60,118 +61,141 @@ export default function AdminLoginPage() {
     }
   }
 
-  const gradient = 'from-blue-500 to-cyan-500'
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center px-4 py-8">
-      {/* Background effects (mirrors AuthPage) */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className={`absolute top-20 right-20 w-[500px] h-[500px] bg-gradient-to-br ${gradient} rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob`} />
-        <div className="absolute bottom-20 left-20 w-[400px] h-[400px] bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-2000" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[hsl(var(--foreground))]">
+      <AuroraBackground variant="admin" intensity={2} iconCount={7} />
+
+      <div className="absolute right-4 top-4 z-20">
+        <ThemeMenu compact />
       </div>
 
       <div className="relative z-10 w-full max-w-md">
         {/* Branding */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-3 mb-6">
-            <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${gradient} p-0.5 shadow-lg shadow-blue-500/20`}>
-              <div className="w-full h-full rounded-2xl bg-slate-900 flex items-center justify-center">
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                  />
-                </svg>
-              </div>
-            </div>
-            <span className="text-2xl font-bold block text-left">
-              <span className={`bg-gradient-to-r ${gradient} bg-clip-text text-transparent`}>Sampada</span>
-              <span className="text-gray-400 text-sm font-normal block mt-0.5">Platform Administration</span>
+        <div className="mb-7 text-center">
+          <div className="mb-5 inline-flex items-center gap-3">
+            <BrandMark size={48} />
+            <span className="block text-left leading-none">
+              <span className="block font-heading text-2xl font-bold tracking-tight text-shimmer">Sampada</span>
+              <span className="mt-1 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[hsl(var(--muted-foreground))]">
+                Platform Administration
+              </span>
             </span>
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">
-            Admin <span className={`bg-gradient-to-r ${gradient} bg-clip-text text-transparent`}>Sign In</span>
+          <h1 className="font-heading text-3xl font-bold tracking-tight">
+            Admin <span className="text-gradient">sign in</span>
           </h1>
-          <p className="text-gray-400">Manage the tenant hierarchy and key accounts</p>
-        </div>
-
-        {/* Form card */}
-        <div className="bg-slate-800/60 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-8 shadow-2xl">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Admin Email <span className="text-red-400">*</span>
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@sampada.hr"
-                autoComplete="username"
-                className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Password <span className="text-red-400">*</span>
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                  className="w-full px-4 py-3 pr-12 bg-slate-900/60 border border-slate-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-sm"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <div className="px-4 py-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm">
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={`w-full py-3.5 rounded-xl font-semibold text-white bg-gradient-to-r ${gradient} shadow-lg shadow-blue-500/20 hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed`}
-            >
-              {isLoading ? (
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Signing in…
-                </span>
-              ) : (
-                'Sign In as Admin'
-              )}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-xs text-gray-500">
-            Platform scope — key accounts (e.g. SVA) and their clients sign in through the regular
-            client portal.
+          <p className="mt-2 text-sm text-[hsl(var(--muted-foreground))]">
+            Manage the tenant hierarchy and key accounts
           </p>
         </div>
 
+        {/* Form card */}
+        <div className="glass-strong relative overflow-hidden rounded-3xl p-6 shadow-lg sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-44 w-44 rounded-full bg-[hsl(var(--primary)/0.16)] blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-16 h-44 w-44 rounded-full bg-[hsl(var(--secondary)/0.14)] blur-2xl" />
+
+          <div className="relative">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="icon-tile h-10 w-10 rounded-xl">
+                <Icon name="shield" size={19} />
+              </span>
+              <div>
+                <p className="text-sm font-bold">Secure admin access</p>
+                <p className="text-[11px] text-[hsl(var(--muted-foreground))]">Tenant-scoped, audited sign-in</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="field-label" htmlFor="admin-email">
+                  Admin email <span className="text-[hsl(var(--destructive))]">*</span>
+                </label>
+                <div className="relative">
+                  <Icon
+                    name="mail"
+                    size={16}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[hsl(var(--muted-foreground))]"
+                  />
+                  <input
+                    id="admin-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@sampada.hr"
+                    autoComplete="username"
+                    className="input-field pl-10"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="field-label" htmlFor="admin-password">
+                  Password <span className="text-[hsl(var(--destructive))]">*</span>
+                </label>
+                <div className="relative">
+                  <Icon
+                    name="lock"
+                    size={16}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[hsl(var(--muted-foreground))]"
+                  />
+                  <input
+                    id="admin-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    className="input-field pl-10 pr-11"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[hsl(var(--muted-foreground))] transition-colors hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <Icon name={showPassword ? 'eye-off' : 'eye'} size={17} />
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-600 dark:text-red-400">
+                  <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+                  {error}
+                </div>
+              )}
+
+              <button type="submit" disabled={isLoading} className="btn-primary w-full !py-3.5 !text-sm">
+                {isLoading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Signing in…
+                  </>
+                ) : (
+                  <>
+                    <Icon name="login" size={17} />
+                    Sign in as admin
+                  </>
+                )}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-xs leading-relaxed text-[hsl(var(--muted-foreground))]">
+              Platform scope — key accounts (e.g. SVA) and their clients sign in through the regular client portal.
+            </p>
+          </div>
+        </div>
+
         <div className="mt-6 text-center">
-          <a href="/" className="text-sm text-gray-400 hover:text-white transition-colors">
-            ← Back to Sampada
-          </a>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[hsl(var(--muted-foreground))] transition-colors hover:text-[hsl(var(--foreground))]"
+          >
+            <Icon name="arrow-left" size={15} />
+            Back to Sampada
+          </Link>
         </div>
       </div>
     </div>

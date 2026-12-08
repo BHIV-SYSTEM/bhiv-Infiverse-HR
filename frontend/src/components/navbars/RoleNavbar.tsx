@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useTheme } from '../../context/ThemeContext'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useSidebar } from '../../context/SidebarContext'
 import { useAuth } from '../../context/AuthContext'
 import { authStorage, clearAuthStorage } from '../../utils/authStorage'
+import { BrandMark, Icon, ThemeMenu, type IconName } from '../ui'
 import {
   getPortalNotifications,
   markAllPortalNotificationsRead,
@@ -17,52 +17,69 @@ interface RoleNavbarProps {
 
 const roleConfig = {
   candidate: {
-    gradient: 'from-blue-500 to-cyan-500',
     title: 'Candidate Portal',
+    short: 'Candidate',
     homePath: '/candidate/dashboard',
     profilePath: '/candidate/profile',
-    icon: (
-      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-      </svg>
-    ),
+    searchPath: '/candidate/jobs',
+    icon: 'user' as IconName,
+    links: [
+      { label: 'Overview', path: '/candidate/dashboard', icon: 'dashboard' as IconName },
+      { label: 'Find Jobs', path: '/candidate/jobs', icon: 'search' as IconName },
+      { label: 'Applications', path: '/candidate/applied-jobs', icon: 'clipboard' as IconName },
+      { label: 'Interviews', path: '/candidate/interviews', icon: 'calendar' as IconName },
+    ],
   },
   recruiter: {
-    gradient: 'from-emerald-500 to-teal-500',
     title: 'Recruiter Console',
+    short: 'Recruiter',
     homePath: '/recruiter',
-    profilePath: '/recruiter/profile',
-    icon: (
-      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-      </svg>
-    ),
+    profilePath: '/recruiter/cv-builder',
+    searchPath: '/recruiter/candidate-search',
+    icon: 'briefcase' as IconName,
+    links: [
+      { label: 'Overview', path: '/recruiter', icon: 'dashboard' as IconName },
+      { label: 'Post Job', path: '/recruiter/create-job', icon: 'plus' as IconName },
+      { label: 'Shortlist', path: '/recruiter/screening', icon: 'user-check' as IconName },
+      { label: 'Talent Pool', path: '/recruiter/candidate-search', icon: 'users' as IconName },
+    ],
   },
   client: {
-    gradient: 'from-purple-500 to-pink-500',
     title: 'Client Dashboard',
+    short: 'Client',
     homePath: '/client',
-    profilePath: '/client/profile',
-    icon: (
-      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-      </svg>
-    ),
+    profilePath: '/client',
+    searchPath: '/client/candidates',
+    icon: 'building' as IconName,
+    links: [
+      { label: 'Overview', path: '/client', icon: 'dashboard' as IconName },
+      { label: 'Jobs', path: '/client/jobs', icon: 'briefcase' as IconName },
+      { label: 'Candidates', path: '/client/candidates', icon: 'users' as IconName },
+      { label: 'Matches', path: '/client/matches', icon: 'target' as IconName },
+    ],
   },
 }
 
 export default function RoleNavbar({ role }: RoleNavbarProps) {
-  const { theme, toggleTheme } = useTheme()
   const { isCollapsed, toggleSidebar, toggleMobile } = useSidebar()
   const { signOut, userName, isGuest } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const config = roleConfig[role]
+
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notifications, setNotifications] = useState<PortalNotification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [loadingNotifications, setLoadingNotifications] = useState(false)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
   const notificationsRef = useRef<HTMLDivElement | null>(null)
+  const userMenuRef = useRef<HTMLDivElement | null>(null)
   const notificationsSignatureRef = useRef<string>('')
+
+  const displayName =
+    userName || authStorage.getItem('user_name') || config.short
+  const displayEmail = authStorage.getItem('user_email') || `${role}@sampada.hr`
+  const initial = displayName.charAt(0).toUpperCase() || role.charAt(0).toUpperCase()
 
   const handleLogout = async () => {
     try {
@@ -93,11 +110,7 @@ export default function RoleNavbar({ role }: RoleNavbarProps) {
         notificationsSignatureRef.current = signature
         window.dispatchEvent(
           new CustomEvent('portal-notifications-updated', {
-            detail: {
-              role,
-              unreadCount: nextUnread,
-              latestNotificationId: latestId,
-            },
+            detail: { role, unreadCount: nextUnread, latestNotificationId: latestId },
           })
         )
       }
@@ -110,26 +123,25 @@ export default function RoleNavbar({ role }: RoleNavbarProps) {
 
   useEffect(() => {
     loadNotifications(true)
-    const interval = setInterval(() => {
-      loadNotifications(true)
-    }, 20000)
+    const interval = setInterval(() => loadNotifications(true), 20000)
     const onVisible = () => {
-      if (document.visibilityState === 'visible') {
-        loadNotifications(true)
-      }
+      if (document.visibilityState === 'visible') loadNotifications(true)
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisible)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
     const onClickOutside = (event: MouseEvent) => {
-      if (!notificationsRef.current) return
-      if (!notificationsRef.current.contains(event.target as Node)) {
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
         setNotificationsOpen(false)
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false)
       }
     }
     document.addEventListener('mousedown', onClickOutside)
@@ -137,14 +149,15 @@ export default function RoleNavbar({ role }: RoleNavbarProps) {
   }, [])
 
   const handleOpenNotifications = async () => {
-    setNotificationsOpen(prev => !prev)
+    setUserMenuOpen(false)
+    setNotificationsOpen((prev) => !prev)
     await loadNotifications(false)
   }
 
   const handleMarkAllNotificationsRead = async () => {
     try {
       await markAllPortalNotificationsRead()
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
       setUnreadCount(0)
     } catch {
       // no-op
@@ -152,8 +165,8 @@ export default function RoleNavbar({ role }: RoleNavbarProps) {
   }
 
   const handleMarkNotificationRead = async (notificationId: string) => {
-    setNotifications(prev => prev.map(n => (n.id === notificationId ? { ...n, is_read: true } : n)))
-    setUnreadCount(prev => Math.max(0, prev - 1))
+    setNotifications((prev) => prev.map((n) => (n.id === notificationId ? { ...n, is_read: true } : n)))
+    setUnreadCount((prev) => Math.max(0, prev - 1))
     try {
       await markPortalNotificationRead(notificationId)
     } catch {
@@ -165,7 +178,6 @@ export default function RoleNavbar({ role }: RoleNavbarProps) {
     void handleMarkNotificationRead(item.id)
     const payload = (item.payload || {}) as Record<string, unknown>
     const applicationId = typeof payload.application_id === 'string' ? payload.application_id : ''
-    // Candidate "Documents requested by client" → straight into the upload flow.
     if (role === 'candidate' && item.kind === 'document_request') {
       setNotificationsOpen(false)
       navigate(
@@ -176,93 +188,123 @@ export default function RoleNavbar({ role }: RoleNavbarProps) {
     }
   }
 
+  const isActive = (path: string) =>
+    path === config.homePath ? location.pathname === path : location.pathname.startsWith(path)
+
   return (
-    <nav className="fixed top-0 left-0 right-0 h-16 backdrop-blur-xl bg-white/95 dark:bg-slate-900/95 border-b border-gray-200/50 dark:border-slate-700/50 z-50 shadow-sm transition-all duration-300">
-      <div className="flex items-center justify-between h-full px-3 sm:px-4">
-        {/* Logo & Mobile Menu Button */}
-        <div className="flex items-center gap-2">
-          {/* Mobile Menu Button */}
+    <nav className="fixed inset-x-0 top-0 z-50 h-16 border-b border-[hsl(var(--border)/0.75)] bg-[hsl(var(--surface)/0.82)] shadow-[0_1px_0_rgba(255,255,255,0.45)_inset,0_10px_30px_-24px_rgba(2,6,23,0.5)] backdrop-blur-2xl">
+      {/* Brand hairline */}
+      <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[hsl(var(--primary)/0.7)] to-transparent opacity-70" />
+
+      <div className="mx-auto flex h-full max-w-[1800px] items-center justify-between gap-2 px-2.5 sm:px-4">
+        {/* ---------- Left: menu + brand + role ---------- */}
+        <div className="flex min-w-0 items-center gap-2">
           <button
             onClick={toggleMobile}
-            className="lg:hidden p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-colors mr-1"
-            title="Toggle Menu"
+            className="grid h-10 w-10 place-items-center rounded-xl text-[hsl(var(--muted-foreground))] transition-colors hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))] lg:hidden"
+            title="Open navigation"
+            aria-label="Open navigation"
           >
-            <svg className="w-6 h-6 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+            <Icon name="menu" size={21} />
           </button>
-          {/* Desktop Sidebar Toggle */}
+
           <button
             onClick={toggleSidebar}
-            className="hidden lg:flex items-center space-x-3 group"
-            title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            className="hidden items-center gap-2.5 rounded-xl py-1 pl-1 pr-2.5 transition-colors hover:bg-[hsl(var(--muted)/0.6)] lg:flex"
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            <div className={`w-10 h-10 bg-gradient-to-br ${config.gradient} rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-all duration-300 ${isCollapsed ? 'rotate-180' : ''}`}>
-              {config.icon}
-            </div>
-            <div className="hidden sm:block text-left">
-              <span className={`text-xl font-bold bg-gradient-to-r ${config.gradient} bg-clip-text text-transparent`}>
-                Sampada
+            <BrandMark size={38} />
+            <span className="text-left leading-none">
+              <span className="block font-heading text-lg font-bold tracking-tight text-shimmer">Sampada</span>
+              <span className="mt-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[hsl(var(--muted-foreground))]">
+                <Icon name={config.icon} size={10} strokeWidth={2.4} />
+                {config.title}
               </span>
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                HR Recruitment System
-              </p>
-            </div>
-          </button>
-          {/* Mobile Logo Only */}
-          <div className="lg:hidden flex items-center gap-2">
-            <div className={`w-8 h-8 bg-gradient-to-br ${config.gradient} rounded-lg flex items-center justify-center shadow-md`}>
-              {config.icon}
-            </div>
-            <span className={`text-lg font-bold bg-gradient-to-r ${config.gradient} bg-clip-text text-transparent`}>
-              Sampada
             </span>
+          </button>
+
+          {/* Mobile brand */}
+          <Link to={config.homePath} className="flex items-center gap-2 lg:hidden">
+            <BrandMark size={32} glow={false} />
+            <span className="font-heading text-base font-bold tracking-tight text-shimmer">Sampada</span>
+          </Link>
+
+          {/* Desktop quick links */}
+          <div className="ml-2 hidden items-center gap-1 xl:flex">
+            {config.links.map((link) => (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={`group flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold transition-all duration-300 ${
+                  isActive(link.path)
+                    ? 'bg-[hsl(var(--primary)/0.12)] text-[hsl(var(--primary))]'
+                    : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted)/0.8)] hover:text-[hsl(var(--foreground))]'
+                }`}
+              >
+                <Icon
+                  name={link.icon}
+                  size={15}
+                  className="transition-transform duration-300 group-hover:scale-110"
+                />
+                {link.label}
+              </Link>
+            ))}
           </div>
         </div>
-        
-        {/* Right Side Actions */}
-        <div className="flex items-center space-x-1 sm:space-x-2 lg:space-x-3">
-          {/* Theme Toggle */}
-          <button 
-            onClick={toggleTheme}
-            className="p-2 sm:p-2.5 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all duration-300 text-gray-700 dark:text-gray-300 hover:scale-110"
-            title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+
+        {/* ---------- Right: actions ---------- */}
+        <div className="flex items-center gap-0.5 sm:gap-1">
+          <Link
+            to={config.searchPath}
+            className="group hidden h-10 w-10 place-items-center rounded-xl text-[hsl(var(--muted-foreground))] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[hsl(var(--surface))] hover:text-[hsl(var(--primary))] hover:shadow-soft sm:grid"
+            title={role === 'candidate' ? 'Search jobs' : role === 'recruiter' ? 'Search candidates' : 'Review candidates'}
           >
-            {theme === 'light' ? (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>
-            )}
-          </button>
-          
+            <Icon name="search" size={19} className="transition-transform duration-300 group-hover:scale-110" />
+          </Link>
+
+          <ThemeMenu />
+
           {/* Notifications */}
-          <div className="relative hidden sm:block" ref={notificationsRef}>
+          <div className="relative" ref={notificationsRef}>
             <button
               onClick={() => void handleOpenNotifications()}
-              className="p-2 sm:p-2.5 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all duration-300 text-gray-700 dark:text-gray-300 hover:scale-110 relative"
+              className={`group relative grid h-10 w-10 place-items-center rounded-xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-[hsl(var(--surface))] hover:shadow-soft ${
+                notificationsOpen
+                  ? 'bg-[hsl(var(--surface))] text-[hsl(var(--primary))]'
+                  : 'text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))]'
+              }`}
               title="Notifications"
+              aria-label="Notifications"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-              </svg>
+              <Icon name="bell" size={19} className="transition-transform duration-300 group-hover:-rotate-12" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
+                <>
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 animate-ping rounded-full bg-red-500/70" />
+                  <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-[hsl(var(--surface))]">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                </>
               )}
             </button>
 
             {notificationsOpen && (
-              <div className="absolute right-0 mt-2 w-96 max-w-[85vw] rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl z-50">
-                <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-700 flex items-center justify-between">
-                  <p className="text-sm font-semibold text-gray-900 dark:text-white">Notifications</p>
+              <div className="absolute right-0 z-[70] mt-2 w-[22rem] max-w-[calc(100vw-1.5rem)] origin-top-right animate-scale-in overflow-hidden rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--popover))] shadow-lg">
+                <div className="flex items-center justify-between border-b border-[hsl(var(--border))] px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className="icon-tile-soft h-7 w-7 rounded-lg">
+                      <Icon name="bell" size={14} />
+                    </span>
+                    <p className="text-sm font-bold text-[hsl(var(--foreground))]">Notifications</p>
+                    {unreadCount > 0 && (
+                      <span className="rounded-full bg-[hsl(var(--primary)/0.12)] px-1.5 py-0.5 text-[10px] font-bold text-[hsl(var(--primary))]">
+                        {unreadCount} new
+                      </span>
+                    )}
+                  </div>
                   <button
                     onClick={() => void handleMarkAllNotificationsRead()}
-                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+                    className="text-[11px] font-semibold text-[hsl(var(--primary))] hover:underline disabled:opacity-40"
                     disabled={unreadCount === 0}
                   >
                     Mark all read
@@ -270,21 +312,47 @@ export default function RoleNavbar({ role }: RoleNavbarProps) {
                 </div>
                 <div className="max-h-80 overflow-y-auto">
                   {loadingNotifications ? (
-                    <div className="p-4 text-sm text-gray-500 dark:text-gray-400">Loading…</div>
+                    <div className="space-y-2 p-3">
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="h-14 animate-pulse rounded-xl bg-[hsl(var(--muted))]" />
+                      ))}
+                    </div>
                   ) : notifications.length === 0 ? (
-                    <div className="p-4 text-sm text-gray-500 dark:text-gray-400">No notifications yet.</div>
+                    <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                      <span className="icon-tile-soft">
+                        <Icon name="inbox" size={18} />
+                      </span>
+                      <p className="text-sm font-medium text-[hsl(var(--muted-foreground))]">You're all caught up.</p>
+                    </div>
                   ) : (
                     notifications.map((item) => (
                       <button
                         key={item.id}
                         onClick={() => handleNotificationClick(item)}
-                        className={`w-full text-left px-4 py-3 border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/60 transition-colors ${
-                          item.is_read ? '' : 'bg-blue-50/60 dark:bg-blue-900/10'
+                        className={`flex w-full items-start gap-3 border-b border-[hsl(var(--border)/0.6)] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[hsl(var(--primary)/0.06)] ${
+                          item.is_read ? '' : 'bg-[hsl(var(--primary)/0.05)]'
                         }`}
                       >
-                        <p className="text-sm font-semibold text-gray-900 dark:text-white">{item.title}</p>
-                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">{item.message}</p>
-                        <p className="text-[11px] text-gray-400 mt-1">{new Date(item.created_at).toLocaleString()}</p>
+                        <span
+                          className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
+                            item.is_read
+                              ? 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'
+                              : 'bg-[hsl(var(--primary)/0.14)] text-[hsl(var(--primary))]'
+                          }`}
+                        >
+                          <Icon name={item.kind === 'document_request' ? 'file-text' : 'bell'} size={15} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[13px] font-semibold text-[hsl(var(--foreground))]">
+                            {item.title}
+                          </span>
+                          <span className="mt-0.5 block line-clamp-2 text-xs text-[hsl(var(--muted-foreground))]">
+                            {item.message}
+                          </span>
+                          <span className="mt-1 block text-[10px] text-[hsl(var(--muted-foreground)/0.8)]">
+                            {new Date(item.created_at).toLocaleString()}
+                          </span>
+                        </span>
                       </button>
                     ))
                   )}
@@ -293,49 +361,88 @@ export default function RoleNavbar({ role }: RoleNavbarProps) {
             )}
           </div>
 
-          {/* User Profile */}
-          <div className="flex items-center gap-1 sm:gap-2 pl-1 sm:pl-2 lg:pl-3 border-l border-gray-200 dark:border-slate-700">
+          <div className="mx-1 hidden h-6 w-px bg-[hsl(var(--border))] sm:block" />
+
+          {/* User menu */}
+          <div className="relative" ref={userMenuRef}>
             <button
-              onClick={() => navigate(config.profilePath)}
-              className="flex items-center gap-1 sm:gap-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl p-1 sm:p-1.5 transition-all duration-200"
-              title="View Profile"
+              onClick={() => {
+                setNotificationsOpen(false)
+                setUserMenuOpen((prev) => !prev)
+              }}
+              className="flex items-center gap-2 rounded-xl py-1 pl-1 pr-1 transition-all duration-300 hover:bg-[hsl(var(--muted)/0.7)] sm:pr-2"
+              aria-haspopup="true"
+              aria-expanded={userMenuOpen}
+              title="Account"
             >
-              <div className={`w-7 h-7 sm:w-8 sm:h-8 bg-gradient-to-br ${config.gradient} rounded-full flex items-center justify-center shadow-md`}>
-                <span className="text-white font-semibold text-xs sm:text-sm">
-                  {userName?.charAt(0).toUpperCase() || authStorage.getItem('user_name')?.charAt(0).toUpperCase() || role.charAt(0).toUpperCase()}
+              <span className="relative grid h-8 w-8 place-items-center rounded-full bg-brand-gradient text-[13px] font-bold text-white shadow-md ring-2 ring-[hsl(var(--surface))]">
+                {initial}
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[hsl(var(--surface))] bg-emerald-500" />
+              </span>
+              <span className="hidden text-left leading-tight lg:block">
+                <span className="block max-w-[10rem] truncate text-[13px] font-semibold text-[hsl(var(--foreground))]">
+                  {displayName}
                 </span>
-              </div>
-              <div className="hidden lg:block text-left">
-                <p className="text-sm font-medium text-gray-900 dark:text-white">
-                  {userName || authStorage.getItem('user_name') || role.charAt(0).toUpperCase() + role.slice(1)}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {config.title}
-                </p>
-              </div>
+                <span className="block text-[10px] font-medium uppercase tracking-wide text-[hsl(var(--muted-foreground))]">
+                  {config.short}
+                </span>
+              </span>
+              <Icon name="chevron-down" size={14} className="hidden text-[hsl(var(--muted-foreground))] sm:block" />
             </button>
-            {/* Sign in (guest) / Logout (signed-in) - Hidden on mobile, shown on tablet+ */}
-            {isGuest ? (
-              <button
-                onClick={() => navigate('/auth')}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium transition-colors"
-                title="Sign in"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7" />
-                </svg>
-                Sign in
-              </button>
-            ) : (
-              <button
-                onClick={handleLogout}
-                className="hidden sm:block p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                title="Logout"
-              >
-                <svg className="w-5 h-5 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-              </button>
+
+            {userMenuOpen && (
+              <div className="absolute right-0 z-[70] mt-2 w-60 origin-top-right animate-scale-in overflow-hidden rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--popover))] shadow-lg">
+                <div className="flex items-center gap-3 border-b border-[hsl(var(--border))] bg-[hsl(var(--primary)/0.05)] px-4 py-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">
+                    {initial}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-[hsl(var(--foreground))]">{displayName}</span>
+                    <span className="block truncate text-xs text-[hsl(var(--muted-foreground))]">{displayEmail}</span>
+                  </span>
+                </div>
+                <div className="p-1.5">
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false)
+                      navigate(config.profilePath)
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[hsl(var(--foreground))] transition-colors hover:bg-[hsl(var(--muted))]"
+                  >
+                    <Icon name="user" size={16} className="text-[hsl(var(--muted-foreground))]" />
+                    {role === 'recruiter' ? 'CV Builder' : 'My profile'}
+                  </button>
+                  <Link
+                    to="/welcome"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[hsl(var(--foreground))] transition-colors hover:bg-[hsl(var(--muted))]"
+                  >
+                    <Icon name="compass" size={16} className="text-[hsl(var(--muted-foreground))]" />
+                    Explore Sampada
+                  </Link>
+                  <div className="my-1 h-px bg-[hsl(var(--border))]" />
+                  {isGuest ? (
+                    <button
+                      onClick={() => {
+                        setUserMenuOpen(false)
+                        navigate('/auth')
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-[hsl(var(--primary))] transition-colors hover:bg-[hsl(var(--primary)/0.08)]"
+                    >
+                      <Icon name="login" size={16} />
+                      Sign in
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => void handleLogout()}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                    >
+                      <Icon name="logout" size={16} />
+                      Sign out
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         </div>

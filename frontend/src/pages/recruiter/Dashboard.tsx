@@ -16,9 +16,9 @@ import {
   type ApplicationDocumentType,
   type ClientApplicantRecord,
 } from '../../services/api'
-import StatsCard from '../../components/StatsCard'
 import Table from '../../components/Table'
 import Loading from '../../components/Loading'
+import { Icon, PageHero, StatTile } from '../../components/ui'
 
 // Component to display jobs with applicant counts; stats come from parent (single source, no duplicate fetches)
 function JobTableWithStats({
@@ -370,90 +370,87 @@ export default function RecruiterDashboard() {
   }
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-green-500/5 to-emerald-500/5 dark:from-green-500/10 dark:to-emerald-500/10 backdrop-blur-xl border border-green-300/20 dark:border-green-500/20">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-gray-900 dark:text-white mb-2">Recruiter Console</h1>
-          <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">Manage jobs and track applicants efficiently</p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
-          <button
-            onClick={loadDashboardData}
-            disabled={loading}
-            className="px-4 py-2.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 text-sm sm:text-base"
-            title="Refresh data"
-          >
-            <svg className={`w-4 h-4 sm:w-5 sm:h-5 ${loading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>Refresh</span>
-          </button>
-          <Link to="/recruiter/create-job" className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-4 sm:px-6 py-2.5 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-green-500/20 text-sm sm:text-base">
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            <span>Create New Job</span>
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-6 animate-fade-in sm:space-y-7">
+      <PageHero
+        eyebrow="Recruiter console"
+        icon="briefcase"
+        title={
+          <>
+            Your hiring <span className="text-gradient">command centre</span>
+          </>
+        }
+        subtitle="Manage job openings, move candidates through the pipeline and keep clients in the loop."
+        meta={
+          <>
+            <span className="chip">
+              <Icon name="briefcase" size={12} />
+              {jobs.length} active jobs
+            </span>
+            <span className="chip">
+              <Icon name="users" size={12} />
+              {totalApplicants} applicants
+            </span>
+            <span className="chip">
+              <Icon name="activity" size={12} />
+              Live pipeline
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <button
+              onClick={loadDashboardData}
+              disabled={loading}
+              className="btn-outline"
+              title="Refresh data"
+            >
+              <Icon name="refresh" size={16} className={loading ? 'animate-spin' : ''} />
+              Refresh
+            </button>
+            <Link to="/recruiter/create-job" className="btn-primary">
+              <Icon name="plus" size={16} />
+              Create new job
+            </Link>
+          </>
+        }
+      />
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-        <StatsCard
-          title="Total Jobs"
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+        <StatTile
+          label="Total jobs"
           value={totalJobs}
-          color="blue"
+          icon="briefcase"
+          tone="info"
           trend={{ value: jobs.length, label: 'active jobs' }}
-          icon={
-            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-          }
         />
-        <StatsCard
-          title="Total Applicants"
+        <StatTile
+          label="Applicants"
           value={totalApplicants}
-          color="green"
+          icon="users"
+          tone="primary"
           trend={{ value: totalShortlisted, label: 'shortlisted' }}
-          icon={
-            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          }
         />
-        <StatsCard
-          title="Shortlisted"
+        <StatTile
+          label="Shortlisted"
           value={totalShortlisted}
-          color="emerald"
+          icon="user-check"
+          tone="success"
           trend={{ value: totalInterviewed, label: 'interviewed' }}
-          icon={
-            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          }
         />
-        <StatsCard
-          title="Interviewed"
+        <StatTile
+          label="Interviewed"
           value={totalInterviewed}
-          color="amber"
+          icon="calendar"
+          tone="accent"
           trend={{ value: totalOffers, label: 'offers sent' }}
-          icon={
-            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          }
         />
-        <StatsCard
-          title="Offers Sent"
+        <StatTile
+          label="Offers sent"
           value={totalOffers}
-          color="purple"
+          icon="award"
+          tone="secondary"
           trend={{ value: stats.hired || 0, label: 'hired' }}
-          icon={
-            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          }
         />
       </div>
 

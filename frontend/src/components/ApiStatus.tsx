@@ -25,29 +25,27 @@ export default function ApiStatus({ showDetails = false }: ApiStatusProps) {
 
   const statusConfig = {
     checking: {
-      color: 'bg-yellow-500',
-      text: 'Checking...'
+      color: 'bg-amber-500',
+      text: 'Checking…',
     },
     online: {
       color: 'bg-emerald-500',
-      text: 'API Online'
+      text: 'API Online',
     },
     offline: {
       color: 'bg-red-500',
-      text: 'API Offline'
-    }
+      text: 'API Offline',
+    },
   }
 
   const config = statusConfig[status]
 
   return (
-    <div className="flex items-center gap-2 px-2 py-1 rounded-lg bg-gray-100/50 dark:bg-slate-800/50">
-      <span className={`w-2.5 h-2.5 rounded-full ${config.color} animate-pulse shadow-sm`} />
-      <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
-        {config.text}
-      </span>
+    <div className="flex items-center gap-2 rounded-lg border border-[hsl(var(--border)/0.7)] bg-[hsl(var(--muted)/0.5)] px-2.5 py-1.5">
+      <span className={`h-2 w-2 shrink-0 rounded-full ${config.color} ${status === 'checking' ? 'animate-pulse' : ''}`} />
+      <span className="text-[11px] font-semibold text-[hsl(var(--muted-foreground))]">{config.text}</span>
       {showDetails && lastChecked && (
-        <span className="text-xs text-gray-400 dark:text-gray-500">
+        <span className="text-[10px] text-[hsl(var(--muted-foreground)/0.8)]">
           (Last: {lastChecked.toLocaleTimeString()})
         </span>
       )}

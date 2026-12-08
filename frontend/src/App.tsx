@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import SplashScreen from './components/SplashScreen'
+import LandingPage from './pages/LandingPage'
 import AuthPage from './pages/auth/AuthPage'
 import AdminLoginPage from './pages/auth/AdminLoginPage'
 import InviteSignupPage from './pages/auth/InviteSignupPage'
@@ -58,8 +59,16 @@ function HomeRedirect() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[hsl(var(--background))]">
+        <div className="absolute h-72 w-72 rounded-full bg-[hsl(var(--primary)/0.18)] blur-3xl animate-pulse" />
+        <div className="relative flex flex-col items-center gap-4">
+          <div className="relative h-14 w-14">
+            <div className="absolute inset-0 rounded-2xl border-2 border-[hsl(var(--primary)/0.25)]" />
+            <div className="absolute inset-0 animate-spin rounded-2xl border-2 border-transparent border-t-[hsl(var(--primary))] border-r-[hsl(var(--secondary))]" />
+            <div className="absolute inset-[10px] rounded-lg bg-brand-gradient opacity-90" />
+          </div>
+          <p className="text-sm font-medium text-[hsl(var(--muted-foreground))]">Preparing your workspace…</p>
+        </div>
       </div>
     )
   }
@@ -105,6 +114,7 @@ function App() {
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomeRedirect />} />
+              <Route path="/welcome" element={<LandingPage />} />
               <Route path="/auth" element={<PublicRoute><AuthPage /></PublicRoute>} />
               {/* Tenanted invite link — public, single-use; the recipient
                   creates their own Client-Portal account (never the admin). */}
@@ -202,27 +212,30 @@ function App() {
             </Routes>
             <Toaster
               position="top-right"
+              containerStyle={{ top: 80, right: 16 }}
               toastOptions={{
-                duration: 6000,
-                className: 'dark:bg-gray-900 dark:text-gray-100',
+                duration: 5000,
+                className: 'sampada-toast',
                 style: {
-                  background: 'var(--toast-bg, #ffffff)',
-                  color: 'var(--toast-color, #1f2937)',
-                  border: '2px solid var(--toast-border, #e5e7eb)',
-                  borderRadius: '12px',
-                  padding: '16px',
-                  fontWeight: '600',
+                  background: 'hsl(var(--popover))',
+                  color: 'hsl(var(--popover-foreground))',
+                  border: '1px solid hsl(var(--border))',
+                  borderRadius: '14px',
+                  padding: '14px 16px',
+                  fontWeight: 500,
+                  boxShadow: 'var(--shadow-lg)',
+                  backdropFilter: 'blur(16px)',
                 },
                 success: {
                   iconTheme: {
-                    primary: '#10b981',
-                    secondary: '#ffffff',
+                    primary: 'hsl(var(--success))',
+                    secondary: 'hsl(var(--success-foreground))',
                   },
                 },
                 error: {
                   iconTheme: {
-                    primary: '#ef4444',
-                    secondary: '#ffffff',
+                    primary: 'hsl(var(--destructive))',
+                    secondary: 'hsl(var(--destructive-foreground))',
                   },
                 },
               }}
