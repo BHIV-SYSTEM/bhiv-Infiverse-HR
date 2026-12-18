@@ -32,8 +32,15 @@ if str(GATEWAY_ROOT) not in sys.path:
 # Secrets must exist before jwt_auth is imported by any test module.
 os.environ.setdefault("JWT_SECRET_KEY", "tenancy-test-jwt-secret-0123456789abcdef")
 os.environ.setdefault("CANDIDATE_JWT_SECRET_KEY", "tenancy-test-candidate-secret-012345678")
-os.environ.setdefault("PLATFORM_ADMIN_EMAIL", "root@sampada.test")
-os.environ.setdefault("PLATFORM_ADMIN_PASSWORD", "AdminPassw0rd!")
+
+# NOTE: PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD are deliberately NOT set
+# here. os.environ.setdefault() cannot replace a value that is already present,
+# and app.main's load_dotenv() (imported by whichever test module runs first)
+# writes whatever backend/.env holds — including an EMPTY string when the file
+# contains `PLATFORM_ADMIN_EMAIL=` with no value. Relying on setdefault here made
+# this suite fail with `Email is required` whenever app.main was imported first.
+# They are pinned per test — and restored afterwards — by the
+# _pinned_admin_credentials fixture below.
 
 import jwt as pyjwt  # noqa: E402
 import pytest  # noqa: E402
@@ -56,6 +63,37 @@ from app.control_center_governance import (  # noqa: E402
 from app.workforce_common import workforce_scope_filter  # noqa: E402
 
 pytestmark = pytest.mark.e2e_unit
+
+
+# ── platform-admin credentials (pinned for this module, restored after) ───────
+#
+# routes/tenancy_routes.admin_login reads PLATFORM_ADMIN_EMAIL /
+# PLATFORM_ADMIN_PASSWORD from os.environ at *request time* to bootstrap the
+# first platform admin. Those values are whatever app.main's load_dotenv()
+# left behind when an earlier test module imported it — a real .env value, an
+# empty string, or nothing at all depending on the working copy.
+#
+# Pin them for every test in this module so the suite is independent of
+# collection order and of .env contents, and undo the patch when the module
+# finishes so no other suite inherits the change. The assertions themselves are
+# untouched: the tests still post real credentials and still require
+# success=true, and the wrong-password / unknown-account / non-admin cases must
+# keep failing.
+
+_ADMIN_TEST_ENV = {
+    "PLATFORM_ADMIN_EMAIL": "root@sampada.test",
+    "PLATFORM_ADMIN_PASSWORD": "AdminPassw0rd!",
+}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _pinned_admin_credentials():
+    """Pin the platform-admin credentials for this module only."""
+    _patcher = pytest.MonkeyPatch()
+    for _key, _value in _ADMIN_TEST_ENV.items():
+        _patcher.setenv(_key, _value)
+    yield
+    _patcher.undo()
 
 
 # ── in-memory MongoDB fake ────────────────────────────────────────────────────
