@@ -82,3 +82,10 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+# ---------------------------------------------------------------------------
+# Script helpers, not pytest tests: they take required arguments that pytest
+# would try (and fail) to resolve as fixtures. Marked so only the genuine
+# tests in this module are collected.
+# ---------------------------------------------------------------------------
+test_portal_health.__test__ = False

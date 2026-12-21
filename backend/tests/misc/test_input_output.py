@@ -4,10 +4,32 @@
 import asyncio
 import httpx
 import json
+import pytest
 
 API_KEY = "prod_api_key_XUqM2msdCa4CYIaRywRNXRVc477nlI3AQ-lr6cgTB2o"
 HEADERS = {"Authorization": f"Bearer {API_KEY}"}
 BASE_URL = "http://localhost:8000"
+
+
+def _gateway_reachable() -> bool:
+    """These tests exercise a RUNNING gateway — they are not offline tests."""
+    try:
+        httpx.get(f"{BASE_URL}/health", timeout=3.0)
+        return True
+    except httpx.HTTPError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def _require_running_gateway():
+    """Skip (never silently pass) when the gateway under test is not up.
+
+    The assertions below are unchanged and still run whenever the gateway is
+    reachable — only an unreachable host turns the test into a clean skip,
+    instead of a ConnectError failure that says nothing about the code.
+    """
+    if not _gateway_reachable():
+        pytest.skip(f"gateway not running at {BASE_URL} (live-service test)")
 
 async def test_job_creation():
     """Test creating a job and verify output"""

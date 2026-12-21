@@ -207,3 +207,13 @@ def run_candidate_portal_tests():
 
 if __name__ == "__main__":
     run_candidate_portal_tests()
+
+# ---------------------------------------------------------------------------
+# Script helpers, not pytest tests: they take required arguments that pytest
+# would try (and fail) to resolve as fixtures. Marked so only the genuine
+# tests in this module are collected.
+# ---------------------------------------------------------------------------
+test_candidate_login.__test__ = False
+test_profile_update.__test__ = False
+test_job_application.__test__ = False
+test_get_applications.__test__ = False

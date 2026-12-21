@@ -254,3 +254,10 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# ---------------------------------------------------------------------------
+# Script helper, not a pytest test: it takes required arguments that pytest
+# would try (and fail) to resolve as fixtures ("fixture 'url' not found").
+# Marked so the five genuine tests in this module are still collected.
+# ---------------------------------------------------------------------------
+test_endpoint.__test__ = False

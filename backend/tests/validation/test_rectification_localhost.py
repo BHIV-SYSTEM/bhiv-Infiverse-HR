@@ -180,3 +180,10 @@ if __name__ == "__main__":
         print("\n⚠️  Test interrupted by user")
     except Exception as e:
         print(f"\n❌ Test failed with error: {e}")
+
+# ---------------------------------------------------------------------------
+# Script helpers, not pytest tests: they take required arguments that pytest
+# would try (and fail) to resolve as fixtures. Marked so only the genuine
+# tests in this module are collected.
+# ---------------------------------------------------------------------------
+test_endpoint.__test__ = False

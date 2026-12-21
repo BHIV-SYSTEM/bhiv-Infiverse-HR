@@ -206,3 +206,11 @@ if __name__ == "__main__":
         print("Workflow management ready")
     else:
         print("\nSome tests failed. Please check the implementation.")
+
+# ---------------------------------------------------------------------------
+# Script helpers, not pytest tests: they take required arguments that pytest
+# would try (and fail) to resolve as fixtures. Marked so only the genuine
+# tests in this module are collected.
+# ---------------------------------------------------------------------------
+test_workflow_listing.__test__ = False
+test_workflow_stats.__test__ = False

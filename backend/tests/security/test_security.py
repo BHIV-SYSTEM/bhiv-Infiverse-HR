@@ -1,9 +1,31 @@
+import pytest
 import requests
 import time
 
 BASE_URL = "http://localhost:8000"
 API_KEY = "myverysecureapikey123"
 HEADERS = {"Authorization": f"Bearer {API_KEY}"}
+
+
+def _gateway_reachable() -> bool:
+    """These tests exercise a RUNNING gateway — they are not offline tests."""
+    try:
+        requests.get(f"{BASE_URL}/health", timeout=3)
+        return True
+    except requests.RequestException:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def _require_running_gateway():
+    """Skip (never silently pass) when the gateway under test is not up.
+
+    The assertions below are unchanged and still run whenever the gateway is
+    reachable — only an unreachable host turns the test into a clean skip,
+    instead of a ConnectionError failure that says nothing about the code.
+    """
+    if not _gateway_reachable():
+        pytest.skip(f"gateway not running at {BASE_URL} (live-service test)")
 
 def test_rate_limiting():
     """Test API rate limiting"""

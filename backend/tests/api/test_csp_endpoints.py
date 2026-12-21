@@ -406,3 +406,12 @@ def generate_markdown_report(results):
 
 if __name__ == "__main__":
     main()
+
+# ---------------------------------------------------------------------------
+# This file is a report-generator script, not a pytest suite: its ``test_*``
+# names are internal helpers that take required arguments, which pytest would
+# try (and fail) to resolve as fixtures ("fixture 'endpoint' not found").
+# Marking the module keeps the script runnable while stopping pytest from
+# collecting it. Re-enable by deleting this line if it ever becomes a real suite.
+# ---------------------------------------------------------------------------
+__test__ = False
