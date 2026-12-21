@@ -30,17 +30,14 @@ if str(GATEWAY_ROOT) not in sys.path:
     sys.path.insert(0, str(GATEWAY_ROOT))
 
 # Secrets must exist before jwt_auth is imported by any test module.
+# NOTE: setdefault() only helps when the variable is *absent*. If backend/.env
+# contains `JWT_SECRET_KEY=` with no value, app.main's load_dotenv() leaves an
+# empty string behind and setdefault() will NOT replace it — so these two lines
+# are a convenience, not a guarantee. The real guarantee is the
+# _pinned_test_secrets fixture below, which pins all four values for this
+# module and restores them afterwards.
 os.environ.setdefault("JWT_SECRET_KEY", "tenancy-test-jwt-secret-0123456789abcdef")
 os.environ.setdefault("CANDIDATE_JWT_SECRET_KEY", "tenancy-test-candidate-secret-012345678")
-
-# NOTE: PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD are deliberately NOT set
-# here. os.environ.setdefault() cannot replace a value that is already present,
-# and app.main's load_dotenv() (imported by whichever test module runs first)
-# writes whatever backend/.env holds — including an EMPTY string when the file
-# contains `PLATFORM_ADMIN_EMAIL=` with no value. Relying on setdefault here made
-# this suite fail with `Email is required` whenever app.main was imported first.
-# They are pinned per test — and restored afterwards — by the
-# _pinned_admin_credentials fixture below.
 
 import jwt as pyjwt  # noqa: E402
 import pytest  # noqa: E402
@@ -65,34 +62,60 @@ from app.workforce_common import workforce_scope_filter  # noqa: E402
 pytestmark = pytest.mark.e2e_unit
 
 
-# ── platform-admin credentials (pinned for this module, restored after) ───────
+# ── test secrets (pinned for this module, restored after) ────────────────────
 #
-# routes/tenancy_routes.admin_login reads PLATFORM_ADMIN_EMAIL /
-# PLATFORM_ADMIN_PASSWORD from os.environ at *request time* to bootstrap the
-# first platform admin. Those values are whatever app.main's load_dotenv()
-# left behind when an earlier test module imported it — a real .env value, an
-# empty string, or nothing at all depending on the working copy.
+# Four environment values decide whether this suite can authenticate at all,
+# and each one is read at a different moment:
 #
-# Pin them for every test in this module so the suite is independent of
-# collection order and of .env contents, and undo the patch when the module
-# finishes so no other suite inherits the change. The assertions themselves are
-# untouched: the tests still post real credentials and still require
-# success=true, and the wrong-password / unknown-account / non-admin cases must
-# keep failing.
+#   * PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD — read by
+#     routes/tenancy_routes.admin_login from os.environ at *request time* to
+#     bootstrap the first platform admin. An empty value makes the bootstrap
+#     refuse with "Email is required".
+#   * JWT_SECRET_KEY / CANDIDATE_JWT_SECRET_KEY — read once by jwt_auth at
+#     import time into module globals. verify_jwt_token() FAILS CLOSED on an
+#     empty secret (returns None -> 401), so an empty value turns every
+#     authenticated route into a 401.
+#
+# All four are whatever app.main's load_dotenv() left behind when an earlier
+# test module imported it: a real .env value, an empty string (when the file
+# has `KEY=` with no value), or nothing at all — which is why
+# os.environ.setdefault() was never sufficient.
+#
+# Pin all four for every test in this module, and keep jwt_auth's globals in
+# step with them, so the suite behaves identically in ANY collection order and
+# with ANY .env contents. Both the environment and the jwt_auth globals are
+# restored when the module finishes, so no other suite inherits the change.
+# No assertion is touched: the tests still post real credentials and still
+# require success=true, and the wrong-password / unknown-account / non-admin
+# cases must keep failing.
 
-_ADMIN_TEST_ENV = {
+_TEST_SECRETS = {
+    "JWT_SECRET_KEY": "tenancy-test-jwt-secret-0123456789abcdef",
+    "CANDIDATE_JWT_SECRET_KEY": "tenancy-test-candidate-secret-012345678",
     "PLATFORM_ADMIN_EMAIL": "root@sampada.test",
     "PLATFORM_ADMIN_PASSWORD": "AdminPassw0rd!",
 }
 
 
 @pytest.fixture(scope="module", autouse=True)
-def _pinned_admin_credentials():
-    """Pin the platform-admin credentials for this module only."""
+def _pinned_test_secrets():
+    """Pin the four secrets this suite authenticates with, then restore them."""
     _patcher = pytest.MonkeyPatch()
-    for _key, _value in _ADMIN_TEST_ENV.items():
+    _saved_jwt_secret = _jwt_auth.JWT_SECRET_KEY
+    _saved_candidate_secret = _jwt_auth.CANDIDATE_JWT_SECRET_KEY
+
+    for _key, _value in _TEST_SECRETS.items():
         _patcher.setenv(_key, _value)
+
+    # jwt_auth validates from module globals captured at import time, so the
+    # globals must follow the pinned env (os.environ alone is not enough).
+    _jwt_auth.JWT_SECRET_KEY = _TEST_SECRETS["JWT_SECRET_KEY"]
+    _jwt_auth.CANDIDATE_JWT_SECRET_KEY = _TEST_SECRETS["CANDIDATE_JWT_SECRET_KEY"]
+
     yield
+
+    _jwt_auth.JWT_SECRET_KEY = _saved_jwt_secret
+    _jwt_auth.CANDIDATE_JWT_SECRET_KEY = _saved_candidate_secret
     _patcher.undo()
 
 
